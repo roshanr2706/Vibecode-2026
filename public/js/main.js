@@ -172,7 +172,10 @@ scene.onCapsuleTap(async capsule => {
   opening = true;
   try {
     if (capsule.owner === device) await timeParadox();
-    else await hussOpen();
+    else {
+      await hussOpen();
+      if (!state.opened.includes(capsule.id)) recordOpened(capsule); // Task 7: hat + recap card
+    }
     if (!state.opened.includes(capsule.id)) state.opened.push(capsule.id);
     viewCapsule(capsule);
   } finally {
@@ -196,7 +199,7 @@ startGags({
 });
 
 // ---------- Task 7: hats + day log + rewind recap ----------
-// 5b: call recordOpened(capsule) after a successful (non-paradox) HUSS open.
+// recordOpened(capsule) is called by the 5b tap handler after a non-paradox HUSS open.
 import { playRecap } from './recap.js';
 const today = () => new Date().toLocaleDateString('en-CA'); // local YYYY-MM-DD
 const loadDay = () => {
