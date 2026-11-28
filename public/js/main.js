@@ -49,3 +49,8 @@ export function toast(msg, ms = 2500) {
 window.cm = { map, scene, controls, state, toast };
 
 // ---------- Task 4+: capsules, bury, meter, discovery go below ----------
+
+// ---------- Task 6b: useless gags ----------
+// When Task 4 lands, pass meter: { render: renderMeter, count: () => <in-range count> }
+import { startGags } from './gags.js';
+startGags({ map, scene, meter: null, setClock: (s) => (document.getElementById('clock').textContent = s) });
