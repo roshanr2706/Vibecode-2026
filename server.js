@@ -1,0 +1,67 @@
+import express from 'express';
+import { pathToFileURL } from 'node:url';
+import { makeCapsule, makeNote, isUnlocked, vote, publicView } from './lib/capsules.js';
+import { load, save } from './lib/store.js';
+
+const CLIENT_ERRORS = new Set(['empty', 'bad delta']);
+
+export function createApp({ dataPath, now = Date.now }) {
+  const app = express();
+  app.use(express.json({ limit: '2mb' }));
+
+  // load -> mutate -> save; fn returns [status, body]
+  const write = fn => (req, res) => {
+    try {
+      const caps = load(dataPath);
+      const [status, body, dirty = true] = fn(req, caps);
+      if (dirty && status < 400) save(dataPath, caps);
+      res.status(status).json(body);
+    } catch (e) {
+      if (CLIENT_ERRORS.has(e.message)) return res.status(400).json({ error: e.message });
+      console.error(e);
+      res.status(500).json({ error: 'server' });
+    }
+  };
+
+  app.get('/api/capsules', (req, res) => {
+    const t = now();
+    res.json(load(dataPath).map(c => publicView(c, t)));
+  });
+
+  app.post('/api/capsules', write((req, caps) => {
+    const { lat, lng, owner, text, photo } = req.body ?? {};
+    if (!Number.isFinite(lat) || !Number.isFinite(lng)) return [400, { error: 'bad position' }, false];
+    const t = now();
+    const cap = makeCapsule({ lat, lng, owner, text, photo }, t);
+    caps.push(cap);
+    return [201, publicView(cap, t)];
+  }));
+
+  app.post('/api/capsules/:id/notes', write((req, caps) => {
+    const cap = caps.find(c => c.id === req.params.id);
+    if (!cap) return [404, { error: 'not found' }, false];
+    const t = now();
+    if (!isUnlocked(cap, t)) return [403, { error: 'locked' }, false];
+    const { author, text, photo } = req.body ?? {};
+    cap.notes.push(makeNote({ author, text, photo }, t));
+    return [201, publicView(cap, t)];
+  }));
+
+  app.post('/api/capsules/:id/notes/:noteId/vote', write((req, caps) => {
+    const cap = caps.find(c => c.id === req.params.id);
+    const note = cap?.notes.find(n => n.id === req.params.noteId);
+    if (!note) return [404, { error: 'not found' }, false];
+    const { device, delta } = req.body ?? {};
+    const counted = vote(note, device, delta);
+    return [200, { votes: note.votes, counted }, counted];
+  }));
+
+  app.use(express.static('public'));
+  return app;
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const port = process.env.PORT || 3000;
+  createApp({ dataPath: 'data/capsules.json' }).listen(port, () =>
+    console.log(`Capsule Map on http://localhost:${port}`));
+}
