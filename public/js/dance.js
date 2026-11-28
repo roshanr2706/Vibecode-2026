@@ -9,6 +9,11 @@ const LINES = {
 };
 
 let current = null;
+export function stopDanceParty() {
+  if (!current) return;
+  const a = current; current = null;
+  clearTimeout(a._cut); a.pause();
+}
 export function danceParty({ scene, toast }) {
   if (current) return;
   const clip = CLIPS[Math.floor(Math.random() * CLIPS.length)];

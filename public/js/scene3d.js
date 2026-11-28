@@ -462,5 +462,5 @@ export function createScene(map) {
   };
   map.addLayer(layer);
 
-  return { setPlayer, setCapsules, addHat, duckRain, trip, panic, onCapsuleTap, toLocal, scooterHit, addNpc, setWeather, dance, stopDance };
+  return { setPlayer, setCapsules, addHat, duckRain, trip, panic, onCapsuleTap, toLocal, scooterHit, addNpc, setWeather, dance, stopDance, dude: body };
 }

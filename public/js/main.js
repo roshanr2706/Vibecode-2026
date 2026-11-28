@@ -142,10 +142,11 @@ state.opened = []; // capsule ids opened this session (Task 7 recap)
 const junkVoted = new Set(); // junk is read-only on the server; votes are local only
 let opening = false;
 
-function viewCapsule(capsule) {
+function viewCapsule(capsule, onClose) {
   const junk = capsule.id.startsWith('junk-');
   showCapsule(capsule, {
     device,
+    side: Boolean(onClose), onClose,
     async onAdd() {
       if (junk) throw new Error('the future is read-only. sorry.');
       let updated = null;
@@ -197,7 +198,9 @@ async function openCapsule(capsule) {
     capsule = await full;
     if (capsule.owner !== device && !state.opened.includes(capsule.id)) recordOpened(capsule); // Task 7: hat + recap card
     if (!state.opened.includes(capsule.id)) state.opened.push(capsule.id);
-    viewCapsule(capsule);
+    await blowOpen();
+    stopDanceParty();
+    viewCapsule(capsule, startParty({ scene })); // notes on the right, dancing dude on the left
   } finally {
     opening = false;
   }
@@ -343,3 +346,7 @@ startDebug({
 import { startGradeNotifications, gradeNotification } from './notify.js';
 import { danceParty } from './dance.js';
 startGradeNotifications({ toast });
+
+// ---------- capsule party: blow-open + dance while reading ----------
+import { blowOpen, startParty } from './party.js';
+import { stopDanceParty } from './dance.js';
