@@ -74,7 +74,7 @@ Then go back to step 1 and claim the next task whose "Needs" are all ✅.
 | 6a | Year-2087 junk (`lib/junk.js`, test, `server.js` wiring — Task 6 Steps 1–4) | 2 | ✅ Claude (shinnosuke) |
 | 6b | Useless gags (`gags.js` + scene trip/duckRain — Task 6 Steps 5–9) | 3 (meter bit needs 4) | ✅ Claude (shinnosuke) |
 | 7 | Hats + rewind recap | 5b | ✅ Claude (roshan) |
-| 8 | Demo prep + README + submit | everything you're shipping | 🟡 Claude (roshan) |
+| 8 | Demo prep + README + submit | everything you're shipping | ✅ Claude (roshan) — submit link still to do |
 | 9 | Lime scooters: ride for speed, helmet while riding (`scooters.js`, scene3d scooter/helmet) | 3 | ❌ cut (GPS game: walking only) |
 
 **Suggested start for a team of 4:** person A → 1 then 2 then 6a; person B → 3 then 4;
