@@ -1,5 +1,5 @@
 // Useless gags. Add ?fast to the URL to make every gag fire 10x more often.
-import { setBuildingStretch } from './map.js';
+import { BUILDING_LABELS, setBuildingNickname, setBuildingStretch } from './map.js';
 const FAST = new URLSearchParams(location.search).has('fast');
 const every = (ms, fn) => setInterval(fn, FAST ? ms / 10 : ms);
 const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
@@ -7,12 +7,6 @@ const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
 const NAMES = ['Big Rectangle', 'The Lesser Nest', 'Probably Physics', 'Concrete Opinion',
   'Library?', 'Building (Derogatory)', 'Where Dreams Go To Study'];
 const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
-
-function firstCoord(geom) {
-  let c = geom?.coordinates;
-  while (Array.isArray(c) && Array.isArray(c[0])) c = c[0];
-  return Array.isArray(c) && c.length >= 2 ? c : null;
-}
 
 export function startGags({ map, scene, meter: showMeterJoke, setClock }) {
   // clock: approximately <some weekday>
@@ -24,14 +18,14 @@ export function startGags({ map, scene, meter: showMeterJoke, setClock }) {
 
   // building renames
   every(15000, () => {
-    const feats = map.queryRenderedFeatures({ layers: ['goofy-buildings'] });
-    const at = feats.length && firstCoord(pick(feats).geometry);
-    if (!at) return;
-    const el = document.createElement('div');
-    el.className = 'cap-label gag-name';
-    el.textContent = pick(NAMES);
-    const marker = new maplibregl.Marker({ element: el }).setLngLat(at).addTo(map);
-    setTimeout(() => marker.remove(), 10000);
+    const { clientWidth: width, clientHeight: height } = map.getCanvas();
+    // Keep the gag away from the HUD and clipped labels at the screen edges.
+    const area = [[width * 0.1, height * 0.18], [width * 0.9, height * 0.75]];
+    const building = pick(map.queryRenderedFeatures(area, { layers: [BUILDING_LABELS] }));
+    if (!building) return;
+    const { buildingId } = building.properties;
+    setBuildingNickname(map, buildingId, pick(NAMES));
+    setTimeout(() => setBuildingNickname(map, buildingId), FAST ? 1000 : 10000);
   });
 
   // the dude trips over nothing
