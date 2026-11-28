@@ -244,8 +244,11 @@ export function createScene(map) {
     } else stars.visible = false;
 
     if (npc) {
-      npc.armR.rotation.z = 2.4 + Math.sin(t * 4) * 0.4; // friendly wave
-      npc.body.position.y = Math.abs(Math.sin(t * 2)) * 0.3;
+      for (const [b, arm] of [[npc.body, npc.armR], [npc.ghost, npc.ghostArm]]) {
+        arm.rotation.z = 2.4 + Math.sin(t * 4) * 0.4; // friendly wave
+        b.position.y = Math.abs(Math.sin(t * 2)) * 0.3;
+      }
+      npc.beam.material.opacity = 0.5 + Math.sin(t * 3) * 0.15;
     }
   }
 
@@ -273,12 +276,26 @@ export function createScene(map) {
     const mouth = box(0.3, 0.1, 0.05, 0x8a1f1f); mouth.position.set(0, 2.5, 0.48); b.add(mouth);
     for (const x of [-0.18, 0.18]) { const e = box(0.1, 0.12, 0.05, 0x000000); e.position.set(x, 2.85, 0.43); b.add(e); }
     const brow = box(0.6, 0.06, 0.05, beard); brow.position.set(0, 2.98, 0.43); b.add(brow);
-    g.scale.setScalar(CHAR_SCALE * 1.1);
+    // stand out from the buildings: x-ray silhouette that shows through walls
+    const ghost = b.clone();
+    const ghostMat = new THREE.MeshBasicMaterial({ color: 0xff4fd8, transparent: true, opacity: 0.6, depthFunc: THREE.GreaterDepth, depthWrite: false }); // only where something is in front of him
+    ghost.traverse((o) => { if (o.isMesh) { o.material = ghostMat; o.renderOrder = 998; } });
+    g.add(ghost);
+    const ghostArm = ghost.children[b.children.indexOf(armR)];
+    // ...and a pink beam of light straight up, visible from across campus
+    const beam = new THREE.Mesh(
+      new THREE.CylinderGeometry(1.0, 1.4, 40, 16, 1, true),
+      new THREE.MeshBasicMaterial({ color: 0xff2bd6, transparent: true, opacity: 0.5, depthWrite: false, side: THREE.DoubleSide }),
+    );
+    beam.position.y = 3.5 + 20; beam.renderOrder = 997;
+    g.add(beam);
+
+    g.scale.setScalar(CHAR_SCALE * 1.5);
     const p = toLocal(lngLat);
     g.position.set(p.x, 0, p.z);
     g.rotation.y = 0; // faces south, toward campus (π would be north)
     scene.add(g);
-    npc = { group: g, body: b, armR };
+    npc = { group: g, body: b, armR, ghost, ghostArm, beam };
   }
 
   // ---------- MapLibre custom layer ----------
