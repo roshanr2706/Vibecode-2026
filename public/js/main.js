@@ -172,7 +172,10 @@ scene.onCapsuleTap(async capsule => {
   opening = true;
   try {
     if (capsule.owner === device) await timeParadox();
-    else await hussOpen();
+    else {
+      await hussOpen();
+      if (!state.opened.includes(capsule.id)) recordOpened(capsule); // Task 7: hat + recap card
+    }
     if (!state.opened.includes(capsule.id)) state.opened.push(capsule.id);
     viewCapsule(capsule);
   } finally {
@@ -193,4 +196,64 @@ startGags({
   scene,
   meter: showMeterJoke,
   setClock: (s) => (document.getElementById('clock').textContent = s),
+});
+
+// ---------- Task 7: hats + day log + rewind recap ----------
+// recordOpened(capsule) is called by the 5b tap handler after a non-paradox HUSS open.
+import { playRecap } from './recap.js';
+const today = () => new Date().toLocaleDateString('en-CA'); // local YYYY-MM-DD
+const loadDay = () => {
+  try {
+    const d = JSON.parse(localStorage['cm.day'] || 'null');
+    if (d && d.date === today()) return d;
+  } catch {}
+  return { date: today(), trail: [], opened: [] };
+};
+const day = loadDay();
+const saveDay = () => {
+  try { localStorage['cm.day'] = JSON.stringify(day); }
+  catch { // quota: drop old photos, keep the route
+    day.opened.forEach((o, i) => { if (i < day.opened.length - 3) o.photo = null; });
+    try { localStorage['cm.day'] = JSON.stringify(day); } catch {}
+  }
+};
+
+const hatCount = Math.min(30, Number(localStorage['cm.hats']) || 0);
+for (let i = 0; i < hatCount; i++) scene.addHat();
+
+moveListeners.push((pos) => {
+  const last = day.trail.at(-1);
+  if (last && distanceMeters(last, pos) < 5) return;
+  day.trail.push({ lng: pos.lng, lat: pos.lat, t: Date.now() });
+  if (day.trail.length > 2000) day.trail.splice(0, day.trail.length - 2000);
+  saveDay();
+});
+
+export function recordOpened(capsule) {
+  const note = capsule.notes?.find((n) => n.photo) || capsule.notes?.[0] || {};
+  day.opened.push({ id: capsule.id, text: note.text ?? null, photo: note.photo ?? null, t: Date.now() });
+  saveDay();
+  scene.addHat();
+  localStorage['cm.hats'] = String((Number(localStorage['cm.hats']) || 0) + 1);
+  toast('🎩 new hat. you look worse.');
+}
+window.cm.recordOpened = recordOpened;
+
+const myDay = document.getElementById('myday');
+myDay.addEventListener('click', async () => {
+  if (day.trail.length < 2) return toast('you have not lived yet today. walk somewhere.');
+  myDay.disabled = true;
+  try {
+    const { blob, ext } = await playRecap({ map, scene, trail: day.trail, opened: day.opened });
+    scene.setPlayer(state.pos, state.heading);
+    map.jumpTo({ center: [state.pos.lng, state.pos.lat] });
+    if (blob?.size) {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `my-day.${ext}`;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+      toast('📼 saved my-day. a masterpiece.');
+    } else toast('your browser refused to remember today');
+  } finally { myDay.disabled = false; }
 });
