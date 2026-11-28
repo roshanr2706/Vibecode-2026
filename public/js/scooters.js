@@ -1,6 +1,6 @@
-// Task 9: lime scooters. Parked around campus; walk up, hop on, go 3x faster,
+// Task 9: lime scooters. Parked around campus; walk up, hop on, go 5x faster,
 // wear a helmet. Hop off and the scooter stays where you left it (this device only).
-const RIDE_SPEED = 3;
+const RIDE_SPEED = 5;
 const REACH_M = 20;
 const COUNT = 14;
 

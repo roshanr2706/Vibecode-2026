@@ -232,8 +232,8 @@ export function createScene(map) {
     body.position.y = 0.36 * CHAR_SCALE;              // standing on the deck
     legL.rotation.x = 0.15; legR.rotation.x = -0.25;  // one foot forward
     armL.rotation.x = armR.rotation.x = -1.2;         // hands on the bar
-    body.rotation.z = moving ? Math.sin(t * 3) * 0.08 : 0; // carving
-    if (moving) for (const w of ride.userData.wheels) w.rotation.x += 0.4;
+    body.rotation.z = 0;                              // stand still on the deck, no sway
+    if (moving) for (const w of ride.userData.wheels) w.rotation.x += 0.7;
   }
 
   // ---------- MapLibre custom layer ----------
