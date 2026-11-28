@@ -78,7 +78,8 @@ Then go back to step 1 and claim the next task whose "Needs" are all ✅.
 | 9 | Lime scooters: ride for speed, helmet while riding (`scooters.js`, scene3d scooter/helmet) | 3 | ❌ cut (GPS game: walking only) |
 | 10 | Scooter hit-and-runs: random e-scooter riders knock you down (`scene3d` rider + `gags.js`) | 3 | ✅ Claude (shinnosuke) |
 | 11 | Uncle Dale NPC at 49.267775,-123.247888: wise quotes + random capsule (`npc.js`, `scene3d` model) | 5b | ✅ Claude (shinnosuke) |
-| 12 | Weather: real UBC weather (Open-Meteo) or tap to cycle; rain/snow/sun/clouds/fog/storm (`weather.js`, `scene3d` particles) | 3 | 🟡 Claude (shinnosuke) |
+| 12 | Weather: real UBC weather (Open-Meteo) or tap to cycle; rain/snow/sun/clouds/fog/storm (`weather.js`, `scene3d` particles) | 3 | ✅ Claude (shinnosuke) |
+| 13 | Debug panel: speed, weather, spawn unlocked capsules, trigger events, restock Uncle Dale (`debug.js`, `/api/debug/capsule`) | 11, 12 | 🟡 Claude (shinnosuke) |
 
 **Suggested start for a team of 4:** person A → 1 then 2 then 6a; person B → 3 then 4;
 person C → 5a then 6b; person D → help B on 3 (character model in `scene3d.js`),
