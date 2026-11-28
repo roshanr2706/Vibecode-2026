@@ -1,6 +1,10 @@
 # Capsule Map Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+>
+> **Multiple agents/people work on this at once.** Before touching code, read
+> **Team Workflow** and claim exactly one task on the **Task Board**. Never work
+> on a task you haven't claimed with a pushed commit.
 
 **Goal:** A goofy mobile-first PWA where you bury photo/message time capsules on a 3D UBC map, they unlock after a random delay, and passers-by open them with HUSS HUSS HUSS, add notes and upvote.
 
@@ -11,6 +15,72 @@
 **Spec:** `docs/superpowers/specs/2026-11-27-capsule-map-design.md`
 
 **Deadline:** coding ends 20:00. Tasks are ordered so every commit is demoable; cut from the end. Target finish times are in each task heading.
+
+## Team Workflow (humans and agents — follow exactly)
+
+Several people/agents build in parallel. The **Task Board** below is the single
+source of truth for who is doing what. `main` must always run (`npm start`) and
+pass `npm test`.
+
+**1. Claim a task** (a commit on `main`, pushed before any code):
+```bash
+git switch main && git pull --rebase origin main
+# check the board: task must be ⬜ and all its "Needs" must be ✅
+# edit its row: ⬜ todo  ->  🟡 <your-name>
+git commit -am "claim: task <N> (<your-name>)"
+git push origin main
+```
+If the push is rejected: `git pull --rebase origin main`, re-check the board.
+If someone else claimed it first, undo your edit and pick another task.
+
+**2. Build on a branch:**
+```bash
+git switch -c task/<N>-<slug>        # e.g. task/3-map
+# ...follow the task's steps; commit at each "Commit" step...
+git push -u origin task/<N>-<slug>
+```
+Touch only the files listed in your task. If you must edit a shared file
+(`public/js/main.js`, `public/index.html`, `server.js`), keep the change small
+and additive (new function / new block), never reformat the file.
+
+**3. Merge into `main`:**
+```bash
+git switch task/<N>-<slug> && git pull --rebase origin main   # resolve conflicts here
+npm test                                                       # must PASS
+git switch main && git pull --rebase origin main
+git merge --no-ff task/<N>-<slug> -m "merge: task <N> <slug>"
+npm test && git push origin main
+```
+
+**4. Mark it done** (separate commit on `main`):
+```bash
+# edit its row: 🟡 <your-name>  ->  ✅ <your-name>
+git commit -am "done: task <N>"
+git push origin main
+git branch -d task/<N>-<slug> && git push origin --delete task/<N>-<slug>
+```
+Then go back to step 1 and claim the next task whose "Needs" are all ✅.
+
+## Task Board
+
+| # | Task | Needs | Status |
+|---|------|-------|--------|
+| 1 | Capsule logic + JSON store | — | ⬜ todo |
+| 2 | Express API | 1 | ⬜ todo |
+| 3 | PWA shell + 3D UBC map + character + movement | — | ⬜ todo |
+| 4 | Bury capsules + range meter + discovery | 2, 3 | ⬜ todo |
+| 5a | Sounds + HUSS overlay (`sfx.js`, `huss.js` only — standalone, test via a temp button) | — | ⬜ todo |
+| 5b | Capsule view, upvotes, paradox, wiring (rest of Task 5) | 4, 5a | ⬜ todo |
+| 6a | Year-2087 junk (`lib/junk.js`, test, `server.js` wiring — Task 6 Steps 1–4) | 2 | ⬜ todo |
+| 6b | Useless gags (`gags.js` + scene trip/duckRain — Task 6 Steps 5–9) | 3 (meter bit needs 4) | ⬜ todo |
+| 7 | Hats + rewind recap | 5b | ⬜ todo |
+| 8 | Demo prep + README + submit | everything you're shipping | ⬜ todo |
+
+**Suggested start for a team of 4:** person A → 1 then 2 then 6a; person B → 3 then 4;
+person C → 5a then 6b; person D → help B on 3 (character model in `scene3d.js`),
+then 5b, then 7. Anyone finishing early takes 8 at 19:45.
+
+Status legend: ⬜ todo · 🟡 claimed (name) · ✅ done (name) · ❌ cut
 
 ## Global Constraints
 
@@ -324,6 +394,10 @@ git commit -m "feat: PWA shell, 3D UBC map, blocky character, movement"
 
 ### Task 5: HUSS opening + notes + upvotes + paradox (→ 19:30)
 
+> Board split: **5a** = Steps 1–2 (`sfx.js`, `huss.js`; verify with a temporary
+> `?huss` query param that calls `hussOpen()` on load; commit, no `main.js`
+> wiring beyond that). **5b** = Steps 3–7.
+
 **Files:**
 - Create: `public/js/sfx.js`, `public/js/huss.js`, `public/js/capsuleView.js`, `public/sfx/.gitkeep`
 - Modify: `public/js/main.js`
@@ -342,6 +416,10 @@ git commit -m "feat: PWA shell, 3D UBC map, blocky character, movement"
 - [ ] **Step 7: Commit** `git add public && git commit -m "feat: HUSS opening, notes, upvotes, paradox"`
 
 ### Task 6: Useless gags + 2087 junk (→ 19:40)
+
+> Board split: **6a** = Steps 1–4 (server/junk). **6b** = Steps 5–9 (client
+> gags). If 6b starts before Task 4 is merged, stub the meter-lie gag behind
+> `if (meter)` and finish it after.
 
 **Files:**
 - Create: `lib/junk.js`, `test/junk.test.js`, `public/js/gags.js`
