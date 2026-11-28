@@ -56,7 +56,7 @@ export function createScene(map) {
     const hat = i % 2
       ? new THREE.Mesh(new THREE.ConeGeometry(0.4, 0.6, 8), mat(c))
       : new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 0.4, 12), mat(c));
-    hat.position.set(Math.sin(i) * 0.08, 2.9 + i * 0.5 + (helmet?.visible ? 0.35 : 0), 0);
+    hat.position.set(Math.sin(i) * 0.08, 2.9 + i * 0.5, 0);
     hat.rotation.z = (Math.random() - 0.5) * 0.3;
     body.add(hat); hats.push(hat);
   }
@@ -174,66 +174,6 @@ export function createScene(map) {
         if (d.position.y === 0) u.landed = now;
       } else if (now - u.landed > 3000) { scene.remove(d); ducks.splice(i, 1); }
     }
-    animateScooters(t);
-  }
-
-  // ---------- Task 9: lime scooters + helmet ----------
-  const LIME = 0x8ee000;
-  function makeScooter() {
-    const g = new THREE.Group();
-    const deck = box(0.5, 0.12, 1.6, 0x2b2b2b); deck.position.y = 0.3; g.add(deck);
-    const stripe = box(0.52, 0.04, 1.3, LIME); stripe.position.y = 0.37; g.add(stripe);
-    const wheels = [];
-    for (const z of [-0.7, 0.7]) {
-      const w = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.16, 12), mat(0x111111));
-      w.rotation.z = Math.PI / 2; w.position.set(0, 0.2, z);
-      g.add(w); wheels.push(w);
-    }
-    const stem = box(0.12, 1.6, 0.12, LIME); stem.position.set(0, 1.1, 0.72); stem.rotation.x = -0.12; g.add(stem);
-    const bar = box(1.0, 0.1, 0.1, 0x111111); bar.position.set(0, 1.88, 0.62); g.add(bar);
-    const lamp = box(0.2, 0.14, 0.06, 0xffffaa); lamp.position.set(0, 1.55, 0.8); g.add(lamp);
-    g.userData.wheels = wheels;
-    g.scale.setScalar(CHAR_SCALE);
-    return g;
-  }
-
-  // parked scooters: id -> mesh
-  const parked = new Map();
-  function setScooters(list) {
-    const keep = new Set(list.map((s) => s.id));
-    for (const [id, m] of parked) if (!keep.has(id)) { scene.remove(m); parked.delete(id); }
-    for (const s of list) {
-      let m = parked.get(s.id);
-      if (!m) { m = makeScooter(); m.rotation.z = 0.12; scene.add(m); parked.set(s.id, m); }
-      const p = toLocal(s);
-      m.position.set(p.x, 0, p.z);
-      m.rotation.y = s.rot ?? 0;
-    }
-  }
-
-  // the one being ridden lives under the player
-  const ride = makeScooter(); ride.visible = false; player.add(ride);
-  const helmet = new THREE.Group();
-  const shell = new THREE.Mesh(new THREE.SphereGeometry(0.52, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), mat(LIME));
-  shell.position.y = 2.6; helmet.add(shell);
-  const rim = box(1.04, 0.1, 1.04, LIME); rim.position.y = 2.6; helmet.add(rim);
-  const visor = box(0.8, 0.08, 0.3, 0x2b2b2b); visor.position.set(0, 2.62, 0.6); helmet.add(visor);
-  const helmetStripe = box(0.12, 0.08, 1.0, 0xffffff); helmetStripe.position.y = 3.08; helmet.add(helmetStripe);
-  helmet.visible = false; body.add(helmet);
-  let riding = false;
-  function setRiding(on) {
-    riding = on; ride.visible = on; helmet.visible = on;
-    // hats ride on top of the helmet
-    hats.forEach((h, i) => { h.position.y = 2.9 + i * 0.5 + (on ? 0.35 : 0); });
-  }
-
-  function animateScooters(t) {
-    if (!riding) { body.position.y = 0; return; }
-    body.position.y = 0.36 * CHAR_SCALE;              // standing on the deck
-    legL.rotation.x = 0.15; legR.rotation.x = -0.25;  // one foot forward
-    armL.rotation.x = armR.rotation.x = -1.2;         // hands on the bar
-    body.rotation.z = 0;                              // stand still on the deck, no sway
-    if (moving) for (const w of ride.userData.wheels) w.rotation.x += 0.7;
   }
 
   // ---------- MapLibre custom layer ----------
@@ -262,5 +202,5 @@ export function createScene(map) {
   };
   map.addLayer(layer);
 
-  return { setPlayer, setCapsules, addHat, duckRain, trip, panic, onCapsuleTap, toLocal, setScooters, setRiding };
+  return { setPlayer, setCapsules, addHat, duckRain, trip, panic, onCapsuleTap, toLocal };
 }

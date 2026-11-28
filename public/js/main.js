@@ -257,12 +257,3 @@ myDay.addEventListener('click', async () => {
     } else toast('your browser refused to remember today');
   } finally { myDay.disabled = false; }
 });
-
-// ---------- Task 9: lime scooters ----------
-import { startScooters } from './scooters.js';
-const scooters = startScooters({
-  scene, controls, center: UBC, toast,
-  getPos: () => state.pos,
-  getHeading: () => state.heading,
-});
-moveListeners.push(scooters.onMove);
