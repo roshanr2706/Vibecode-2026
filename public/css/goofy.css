@@ -1,0 +1,71 @@
+/* Capsule Map — deliberately goofy styles */
+html, body, button, input, textarea {
+  font-family: "Comic Sans MS", "Comic Neue", cursive;
+}
+body { -webkit-user-select: none; user-select: none; touch-action: none; }
+
+.hud { z-index: 10; }
+
+.goofy-btn {
+  background: #b6ff3b;
+  color: #000;
+  border: 4px solid #ff4fd8;
+  border-radius: 18px 6px 22px 4px;
+  padding: 0.5rem 1rem;
+  box-shadow: 6px 6px 0 #000;
+  font-weight: 900;
+  text-shadow: 1px 1px 0 #fff36b;
+}
+.goofy-btn:active { transform: translate(4px, 4px) rotate(-2deg); box-shadow: 2px 2px 0 #000; }
+
+.goofy-chip {
+  background: #fff36b;
+  border: 3px dashed #7a00ff;
+  border-radius: 999px;
+  padding: 0.25rem 0.8rem;
+  box-shadow: 4px 4px 0 #000;
+  font-weight: 700;
+  transform: rotate(2deg);
+}
+
+/* joystick */
+#stick {
+  width: 120px; height: 120px; border-radius: 50%;
+  background: radial-gradient(circle, #9dfcffaa, #ff9de2aa);
+  border: 4px solid #000;
+  box-shadow: 5px 5px 0 #000;
+  touch-action: none;
+}
+#knob {
+  position: absolute; left: 50%; top: 50%;
+  width: 52px; height: 52px; margin: -26px 0 0 -26px; border-radius: 50%;
+  background: #ff4fd8; border: 4px solid #000;
+  pointer-events: none;
+}
+
+/* capsule labels (MapLibre markers) */
+.cap-label {
+  background: #fff; border: 3px solid #000; border-radius: 10px;
+  padding: 1px 6px; font-weight: 900; font-size: 12px; white-space: nowrap;
+  box-shadow: 3px 3px 0 #ff4fd8; pointer-events: none;
+}
+
+/* animations */
+@keyframes wobble { 0%,100% { rotate: -3deg; } 50% { rotate: 3deg; } }
+.wobble { animation: wobble 0.4s ease-in-out infinite; }
+
+@keyframes shake1 { 0%,100% { translate: 0 0; } 25% { translate: -4px 2px; } 75% { translate: 4px -2px; } }
+@keyframes shake2 { 0%,100% { translate: 0 0; } 25% { translate: -10px 5px; } 75% { translate: 10px -5px; } }
+@keyframes shake3 { 0%,100% { translate: 0 0; } 25% { translate: -20px 10px; } 75% { translate: 20px -10px; } }
+.shake-1 { animation: shake1 0.15s linear infinite; }
+.shake-2 { animation: shake2 0.1s linear infinite; }
+.shake-3 { animation: shake3 0.07s linear infinite; }
+
+@keyframes slam {
+  0% { transform: scale(3) rotate(var(--r, -12deg)); opacity: 0; }
+  60% { transform: scale(0.9) rotate(var(--r, -12deg)); opacity: 1; }
+  100% { transform: scale(1) rotate(var(--r, -12deg)); opacity: 1; }
+}
+.slam { animation: slam 0.25s ease-out forwards; }
+
+.flip { transform: rotate(180deg); transition: transform 0.6s; }
