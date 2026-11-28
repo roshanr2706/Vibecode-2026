@@ -300,3 +300,7 @@ const dale = startNpc({
 });
 moveListeners.push(dale.onMove);
 window.cm.dale = dale;
+
+// ---------- Task 12: weather ----------
+import { startWeather } from './weather.js';
+window.cm.weather = startWeather({ scene, toast });

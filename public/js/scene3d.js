@@ -17,7 +17,8 @@ export function createScene(map) {
 
   const scene = new THREE.Scene();
   const camera = new THREE.Camera();
-  scene.add(new THREE.AmbientLight(0xffffff, 0.9));
+  const ambient = new THREE.AmbientLight(0xffffff, 0.9);
+  scene.add(ambient);
   const sun = new THREE.DirectionalLight(0xffffff, 1.2);
   sun.position.set(40, 120, 60);
   scene.add(sun);
@@ -175,6 +176,7 @@ export function createScene(map) {
       } else if (now - u.landed > 3000) { scene.remove(d); ducks.splice(i, 1); }
     }
     animateExtras(now, t);
+    animateWeather(now);
   }
 
   // ---------- Task 10: e-scooter hit-and-runs ----------
@@ -252,6 +254,50 @@ export function createScene(map) {
     }
   }
 
+  // ---------- Task 12: weather particles + lighting ----------
+  const DROPS = 900, SPREAD = 160, CEIL = 90;
+  const dummy = new THREE.Object3D();
+  const rain = new THREE.InstancedMesh(new THREE.BoxGeometry(0.35, 5, 0.35),
+    new THREE.MeshBasicMaterial({ color: 0x2f6bff, transparent: true, opacity: 0.85 }), DROPS);
+  const snow = new THREE.InstancedMesh(new THREE.BoxGeometry(1.1, 1.1, 1.1),
+    new THREE.MeshBasicMaterial({ color: 0xffffff }), DROPS);
+  rain.frustumCulled = snow.frustumCulled = false;
+  rain.visible = snow.visible = false;
+  scene.add(rain, snow);
+  const drops = Array.from({ length: DROPS }, () => ({
+    x: (Math.random() - 0.5) * SPREAD, y: Math.random() * CEIL, z: (Math.random() - 0.5) * SPREAD,
+    phase: Math.random() * 6,
+  }));
+  const LIGHT = { // ambient, sun
+    sun: [1.0, 1.6], clouds: [0.75, 0.6], rain: [0.6, 0.45], storm: [0.45, 0.3], snow: [0.95, 0.7], fog: [0.8, 0.4],
+  };
+  let weather = 'sun', lastW = performance.now();
+  function setWeather(kind) {
+    weather = kind;
+    rain.visible = kind === 'rain' || kind === 'storm';
+    snow.visible = kind === 'snow';
+    const [a, d] = LIGHT[kind] ?? LIGHT.sun;
+    ambient.intensity = a; sun.intensity = d;
+  }
+  function animateWeather(now) {
+    const dt = Math.min(0.1, (now - lastW) / 1000); lastW = now;
+    const mesh = rain.visible ? rain : snow.visible ? snow : null;
+    if (!mesh) return;
+    const fall = mesh === rain ? (weather === 'storm' ? 90 : 60) : 6;
+    const px = player.position.x, pz = player.position.z;
+    for (let i = 0; i < DROPS; i++) {
+      const d = drops[i];
+      d.y -= fall * dt;
+      if (d.y < 0) { d.y += CEIL; d.x = (Math.random() - 0.5) * SPREAD; d.z = (Math.random() - 0.5) * SPREAD; }
+      const sway = mesh === snow ? Math.sin(now / 700 + d.phase) * 2 : (weather === 'storm' ? d.y * 0.15 : 0);
+      dummy.position.set(px + d.x + sway, d.y, pz + d.z);
+      dummy.rotation.set(0, 0, weather === 'storm' && mesh === rain ? 0.15 : 0);
+      dummy.updateMatrix();
+      mesh.setMatrixAt(i, dummy.matrix);
+    }
+    mesh.instanceMatrix.needsUpdate = true;
+  }
+
   // ---------- Task 11: Uncle Dale (beach-dad NPC) ----------
   let npc = null;
   function addNpc(lngLat) {
@@ -324,5 +370,5 @@ export function createScene(map) {
   };
   map.addLayer(layer);
 
-  return { setPlayer, setCapsules, addHat, duckRain, trip, panic, onCapsuleTap, toLocal, scooterHit, addNpc };
+  return { setPlayer, setCapsules, addHat, duckRain, trip, panic, onCapsuleTap, toLocal, scooterHit, addNpc, setWeather };
 }
