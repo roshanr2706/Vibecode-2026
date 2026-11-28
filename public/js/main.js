@@ -5,6 +5,10 @@ import { createMap, UBC } from './map.js';
 import { createScene } from './scene3d.js';
 import { createControls } from './controls.js';
 import './huss.js'; // Task 5a: registers the /?huss test hook
+import { createCapsule, listCapsules } from './api.js';
+import { openCompose } from './compose.js';
+import { renderMeter, showMeterJoke } from './meter.js';
+import { startGags } from './gags.js';
 
 // ---------- state ----------
 const device = localStorage['cm.device'] || (localStorage['cm.device'] = crypto.randomUUID());
@@ -49,9 +53,90 @@ export function toast(msg, ms = 2500) {
 // Debug / teammate handle
 window.cm = { map, scene, controls, state, toast };
 
-// ---------- Task 4+: capsules, bury, meter, discovery go below ----------
+// ---------- capsules, bury, meter, discovery ----------
+const RANGE_M = 40;
+const seen = new Set();
+let snapshotAt = 0;
+let refreshing;
+
+function distanceMeters(a, b) {
+  const radians = degrees => degrees * Math.PI / 180;
+  const deltaLat = radians(b.lat - a.lat);
+  const deltaLng = radians(b.lng - a.lng);
+  const h = Math.sin(deltaLat / 2) ** 2 +
+    Math.cos(radians(a.lat)) * Math.cos(radians(b.lat)) * Math.sin(deltaLng / 2) ** 2;
+  return 2 * 6371000 * Math.asin(Math.sqrt(Math.min(1, h)));
+}
+
+function checkDiscovery() {
+  const inRange = state.capsules.filter(capsule => distanceMeters(state.pos, capsule) <= RANGE_M);
+  renderMeter(inRange.length);
+
+  let discovered = false;
+  for (const capsule of inRange) {
+    if (capsule.locked || seen.has(capsule.id)) continue;
+    seen.add(capsule.id);
+    discovered = true;
+  }
+  if (discovered) toast('📦 a capsule from the past smells you');
+}
+
+function paintCapsules() {
+  const elapsed = performance.now() - snapshotAt;
+  // Only the API can confirm an unlock and return its notes.
+  scene.setCapsules(state.capsules.map(capsule => capsule.locked
+    ? { ...capsule, msLeft: Math.max(0, capsule.msLeft - elapsed) }
+    : capsule));
+}
+
+function refresh() {
+  refreshing ??= listCapsules()
+    .then(capsules => {
+      state.capsules = capsules;
+      snapshotAt = performance.now();
+      paintCapsules();
+      checkDiscovery();
+    })
+    .catch(error => console.warn('capsule refresh failed', error))
+    .finally(() => { refreshing = null; });
+  return refreshing;
+}
+
+const bury = document.getElementById('bury');
+bury.addEventListener('click', async () => {
+  bury.disabled = true;
+  try {
+    const result = await openCompose({
+      title: '🪦 bury a capsule',
+      onSubmit: draft => createCapsule({ ...state.pos, owner: device, ...draft }),
+    });
+    if (result) {
+      // Any poll already in flight may have read before the capsule was buried.
+      await refreshing;
+      await refresh();
+    }
+  } finally {
+    bury.disabled = false;
+  }
+});
+
+scene.onCapsuleTap(capsule => {
+  if (capsule.locked && distanceMeters(state.pos, capsule) <= RANGE_M) {
+    toast('🥚 incubating… or never');
+  }
+});
+moveListeners.push(checkDiscovery);
+checkDiscovery();
+refresh();
+setInterval(refresh, 3000);
+setInterval(() => {
+  if (state.capsules.some(capsule => capsule.locked)) paintCapsules();
+}, 1000);
 
 // ---------- Task 6b: useless gags ----------
-// When Task 4 lands, pass meter: { render: renderMeter, count: () => <in-range count> }
-import { startGags } from './gags.js';
-startGags({ map, scene, meter: null, setClock: (s) => (document.getElementById('clock').textContent = s) });
+startGags({
+  map,
+  scene,
+  meter: showMeterJoke,
+  setClock: (s) => (document.getElementById('clock').textContent = s),
+});

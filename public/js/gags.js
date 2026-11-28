@@ -1,6 +1,4 @@
 // Useless gags. Add ?fast to the URL to make every gag fire 10x more often.
-// meter (optional, wired by Task 4): { render(count, opts), count() } where
-// render is meter.js's renderMeter and count() returns the real in-range count.
 const FAST = new URLSearchParams(location.search).has('fast');
 const every = (ms, fn) => setInterval(fn, FAST ? ms / 10 : ms);
 const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
@@ -15,23 +13,13 @@ function firstCoord(geom) {
   return Array.isArray(c) && c.length >= 2 ? c : null;
 }
 
-export function startGags({ map, scene, meter, setClock }) {
+export function startGags({ map, scene, meter: showMeterJoke, setClock }) {
   // clock: approximately <some weekday>
   const rollClock = () => setClock(`approximately ${pick(DAYS)}`);
   rollClock();
   every(10000, rollClock);
 
-  // meter lies (only once Task 4's meter exists)
-  if (meter) {
-    every(25000, () => {
-      meter.render(9999, { lie: true });
-      setTimeout(() => {
-        const el = document.getElementById('meter');
-        if (el) el.textContent = 'jk';
-        setTimeout(() => meter.render(meter.count()), 1000);
-      }, 1500);
-    });
-  }
+  if (showMeterJoke) every(25000, showMeterJoke);
 
   // building renames
   every(15000, () => {
