@@ -2,6 +2,7 @@ import express from 'express';
 import { pathToFileURL } from 'node:url';
 import { makeCapsule, makeNote, isUnlocked, vote, publicView } from './lib/capsules.js';
 import { load, save } from './lib/store.js';
+import { junkFor } from './lib/junk.js';
 
 const CLIENT_ERRORS = new Set(['empty', 'bad delta']);
 
@@ -25,7 +26,8 @@ export function createApp({ dataPath, now = Date.now }) {
 
   app.get('/api/capsules', (req, res) => {
     const t = now();
-    res.json(load(dataPath).map(c => publicView(c, t)));
+    const real = load(dataPath);
+    res.json([...real, ...junkFor(real, t)].map(c => publicView(c, t)));
   });
 
   app.post('/api/capsules', write((req, caps) => {
@@ -36,6 +38,10 @@ export function createApp({ dataPath, now = Date.now }) {
     caps.push(cap);
     return [201, publicView(cap, t)];
   }));
+
+  // year-2087 junk is read-only
+  app.post('/api/capsules/:id/notes*', (req, res, next) =>
+    req.params.id.startsWith('junk-') ? res.status(404).json({ error: 'not found' }) : next());
 
   app.post('/api/capsules/:id/notes', write((req, caps) => {
     const cap = caps.find(c => c.id === req.params.id);

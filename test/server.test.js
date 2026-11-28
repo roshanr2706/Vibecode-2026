@@ -47,3 +47,19 @@ test('capsule lifecycle', async () => {
   const list = await (await fetch(base + '/api/capsules')).json();
   assert.equal(list.length, 1);
 });
+
+test('3 capsules close together -> junk listed, read-only', async () => {
+  for (const m of [100, 105, 110]) {
+    const r = await post('/api/capsules', { lat: 49.27 + m / 111320, lng: -123.246, owner: 'J', text: 'x' });
+    assert.equal(r.status, 201);
+  }
+  const list = await (await fetch(base + '/api/capsules')).json();
+  const junk = list.filter(c => c.owner === 'year-2087');
+  assert.equal(junk.length, 1);
+  assert.equal(junk[0].locked, false);
+  assert.ok(junk[0].notes.length >= 1);
+  let r = await post(`/api/capsules/${junk[0].id}/notes`, { author: 'B', text: 'yo' });
+  assert.equal(r.status, 404);
+  r = await post(`/api/capsules/${junk[0].id}/notes/${junk[0].notes[0].id}/vote`, { device: 'B', delta: 1 });
+  assert.equal(r.status, 404);
+});
