@@ -18,7 +18,7 @@ const GRADES = [
 ];
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 
-const ICON = `<div style="width:100%;height:100%;border-radius:22%;background:#e13f2b;display:grid;place-items:center;font-size:62%;">📚</div>`;
+const ICON = `<img src="/img/canvas-logo.png" alt="" style="width:100%;height:100%;border-radius:22%;background:#fff;display:block;box-shadow:0 0 0 1px rgba(0,0,0,.08);">`;
 
 function iosBanner({ app, title, body }) {
   return `
