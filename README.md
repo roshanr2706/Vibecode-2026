@@ -2,6 +2,8 @@
 
 **WiCS Vibe-Code-a-Thon 2026 · Useless Stream · theme: Hack to the Future**
 
+**Live demo: https://vibes.artemiswest.duckdns.org** (open it on your phone, then *Add to Home Screen*)
+
 Bury goofy time capsules (a photo, a message, or both) anywhere on a 3D map of
 UBC. Each one stays locked for a random amount of time. Once it ripens, whoever
 wanders past next gets a popup, cracks it open with **HUSS HUSS HUSS** (or **ALMOST ALMOST
