@@ -110,6 +110,7 @@ export function createControls({ start, getBearing, onMove }) {
     get gps() { return gpsOn; },
     get speed() { return speedMult; },
     setSpeed(mult) { speedMult = mult; },
+    teleport(to, h = heading) { pos = { ...to }; heading = h; lastManual = performance.now(); onMove(pos, heading, 'teleport'); },
     stop() {
       cancelAnimationFrame(raf);
       removeEventListener('keydown', kd); removeEventListener('keyup', ku);

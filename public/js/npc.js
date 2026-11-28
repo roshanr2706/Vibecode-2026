@@ -2,6 +2,7 @@
 // Walk up to him, talk, get a wise quote and a random capsule from somewhere.
 export const DALE = { lat: 49.267775, lng: -123.247888 };
 const TALK_M = 40;
+const STOCK = 3; // capsules in his van before he needs a restock
 
 const QUOTES = [
   "Kid, the tide doesn't hurry, and it still gets everywhere.",
@@ -37,7 +38,7 @@ export function startNpc({ map, scene, getPos, getGift, onGift, toast }) {
   btn.textContent = '💬 talk to Uncle Dale';
   document.body.append(btn);
 
-  let bubble = null, talking = false;
+  let bubble = null, talking = false, stock = STOCK;
   const say = (text, ms = 6000) => {
     bubble?.remove();
     const el = document.createElement('div');
@@ -56,9 +57,11 @@ export function startNpc({ map, scene, getPos, getGift, onGift, toast }) {
     try {
       say(pick(QUOTES));
       await new Promise((r) => setTimeout(r, 2500));
+      if (stock <= 0) { say("Van's empty, kid. I gave away everything I had. Come back after I restock.", 4000); return; }
       const gift = getGift();
       if (!gift) { say("I'd give you a capsule, but the universe is empty right now. Bury one, kid.", 4000); return; }
       toast('🎁 Uncle Dale found a capsule in his van. it smells like sand.');
+      stock--;
       await onGift(gift);
     } finally {
       talking = false;
@@ -73,5 +76,6 @@ export function startNpc({ map, scene, getPos, getGift, onGift, toast }) {
 
   const onMove = () => btn.classList.toggle('hidden', metres(getPos(), DALE) > TALK_M);
   onMove();
-  return { onMove, talk };
+  function restock() { stock = STOCK; say('Fresh capsules in the van. Smells like sand and possibility.', 4000); }
+  return { onMove, talk, restock, get stock() { return stock; } };
 }

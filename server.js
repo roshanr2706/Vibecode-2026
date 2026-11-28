@@ -62,6 +62,20 @@ export function createApp({ dataPath, now = Date.now }) {
     return [200, { votes: note.votes, counted }, counted];
   }));
 
+  // Debug panel: bury an already-unlocked capsule (skips the 20-60 s wait)
+  const DEBUG_LINES = ['a debug capsule. it contains debug.', 'hello from a test ghost 👻',
+    'this capsule was summoned, not buried', 'lorem ipsum but make it the future'];
+  app.post('/api/debug/capsule', write((req, caps) => {
+    const { lat, lng, text } = req.body ?? {};
+    if (!Number.isFinite(lat) || !Number.isFinite(lng)) return [400, { error: 'bad position' }, false];
+    const t = now();
+    const line = text || DEBUG_LINES[Math.floor(Math.random() * DEBUG_LINES.length)];
+    const cap = makeCapsule({ lat, lng, owner: 'debug-ghost', text: line }, t);
+    cap.unlockAt = t;
+    caps.push(cap);
+    return [201, publicView(cap, t)];
+  }));
+
   app.use(express.static('public'));
   return app;
 }

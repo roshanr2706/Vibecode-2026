@@ -63,3 +63,13 @@ test('3 capsules close together -> junk listed, read-only', async () => {
   r = await post(`/api/capsules/${junk[0].id}/notes/${junk[0].notes[0].id}/vote`, { device: 'B', delta: 1 });
   assert.equal(r.status, 404);
 });
+
+test('debug capsule is unlocked immediately', async () => {
+  let r = await post('/api/debug/capsule', { lat: 49.25, lng: -123.24 });
+  assert.equal(r.status, 201);
+  const cap = await r.json();
+  assert.equal(cap.locked, false);
+  assert.equal(cap.notes.length, 1);
+  r = await post('/api/debug/capsule', { lat: 'x', lng: 1 });
+  assert.equal(r.status, 400);
+});
