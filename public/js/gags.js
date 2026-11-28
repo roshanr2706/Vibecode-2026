@@ -8,7 +8,7 @@ const NAMES = ['Big Rectangle', 'The Lesser Nest', 'Probably Physics', 'Concrete
   'Library?', 'Building (Derogatory)', 'Where Dreams Go To Study'];
 const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
-export function startGags({ map, scene, meter: showMeterJoke, setClock }) {
+export function startGags({ map, scene, meter: showMeterJoke, setClock, onScooterHit }) {
   // clock: approximately <some weekday>
   const rollClock = () => setClock(`approximately ${pick(DAYS)}`);
   rollClock();
@@ -33,6 +33,13 @@ export function startGags({ map, scene, meter: showMeterJoke, setClock }) {
 
   // it rains ducks
   every(60000, () => scene.duckRain());
+
+  // Task 10: an e-scooter rider flattens you at random (every 45-120 s)
+  const nextHit = () => setTimeout(() => {
+    scene.scooterHit(onScooterHit);
+    nextHit();
+  }, (45000 + Math.random() * 75000) / (FAST ? 10 : 1));
+  nextHit();
 
   // buildings dance
   setInterval(() => {
