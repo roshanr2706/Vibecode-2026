@@ -43,14 +43,6 @@ const paintGps = () => (gpsBtn.textContent = `📡 GPS: ${controls.gps ? 'on' : 
 gpsBtn.addEventListener('click', () => { controls.setGps(!controls.gps); paintGps(); });
 paintGps();
 
-// Debug: 15x walking speed toggle (for getting across campus while testing)
-const speedBtn = document.createElement('button');
-speedBtn.className = 'hud fixed top-28 left-3 goofy-btn text-xs';
-document.body.append(speedBtn);
-const paintSpeed = () => (speedBtn.textContent = `🐇 debug 15x: ${controls.speed > 1 ? 'on' : 'off'}`);
-speedBtn.addEventListener('click', () => { controls.setSpeed(controls.speed > 1 ? 1 : 15); paintSpeed(); });
-paintSpeed();
-
 // ---------- toast helper (shared) ----------
 export function toast(msg, ms = 2500) {
   const el = document.getElementById('toast');
@@ -209,18 +201,19 @@ startGags({
   scene,
   meter: showMeterJoke,
   setClock: (s) => (document.getElementById('clock').textContent = s),
-  onScooterHit() { // Task 10
-    navigator.vibrate?.([60, 40, 200]);
-    play('airhorn');
-    toast(pick([
-      '🛴 BONK. hit and run. classic.',
-      '🛴 a scooter. on the sidewalk. again.',
-      '🛴 they said "sorry" in a way that meant "not sorry".',
-      '🛴 you have been scootered.',
-      '🛴 lie there for a bit. it builds character.',
-    ]));
-  },
+  onScooterHit: scooterBonk,
 });
+function scooterBonk() { // Task 10
+  navigator.vibrate?.([60, 40, 200]);
+  play('airhorn');
+  toast(pick([
+    '🛴 BONK. hit and run. classic.',
+    '🛴 a scooter. on the sidewalk. again.',
+    '🛴 they said "sorry" in a way that meant "not sorry".',
+    '🛴 you have been scootered.',
+    '🛴 lie there for a bit. it builds character.',
+  ]));
+}
 function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
 
 // ---------- Task 7: hats + day log + rewind recap ----------
@@ -304,3 +297,27 @@ window.cm.dale = dale;
 // ---------- Task 12: weather ----------
 import { startWeather } from './weather.js';
 window.cm.weather = startWeather({ scene, toast });
+
+// ---------- Task 13: debug panel ----------
+import { startDebug } from './debug.js';
+import { DALE } from './npc.js';
+startDebug({
+  controls, toast, dale, dalePos: DALE,
+  weather: window.cm.weather,
+  getPos: () => state.pos,
+  async spawnCapsule(pos) {
+    const r = await fetch('/api/debug/capsule', {
+      method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(pos),
+    });
+    if (!r.ok) throw new Error(`server said ${r.status}`);
+    await refreshing; await refresh();
+  },
+  events: {
+    '🛴 scooter hit': () => scene.scooterHit(scooterBonk),
+    '🦆 duck rain': () => scene.duckRain(),
+    '🤸 trip': () => scene.trip(),
+    '😱 panic': () => scene.panic(),
+    '📈 meter lie': () => showMeterJoke(),
+    '⚡ lightning': () => { const was = window.cm.weather.kind; window.cm.weather.set('storm'); setTimeout(() => window.cm.weather.set(was), 6000); },
+  },
+});
