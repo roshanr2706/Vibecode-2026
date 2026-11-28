@@ -82,6 +82,7 @@ export function createScene(map) {
   // ---------- capsules ----------
   const capsuleGeo = new THREE.CapsuleGeometry(0.6, 1, 4, 10);
   const lockedMat = mat(0x9a9a9a);
+  const archivedMat = new THREE.MeshLambertMaterial({ color: 0x6b5a4a, transparent: true, opacity: 0.55 }); // dusty, see-through
   const openMat = new THREE.MeshNormalMaterial();
   const capsules = new Map(); // id -> { mesh, marker, data }
 
@@ -104,8 +105,9 @@ export function createScene(map) {
       entry.data = c;
       const p = toLocal(c);
       entry.mesh.position.set(p.x, 0, p.z);
-      entry.mesh.material = c.locked ? lockedMat : openMat;
-      entry.el.textContent = c.locked ? `🥚 incubating… ${fmt(c.msLeft)} or never` : '📦 open me';
+      entry.mesh.material = c.locked ? lockedMat : c.archived ? archivedMat : openMat;
+      entry.el.textContent = c.locked ? `🥚 incubating… ${fmt(c.msLeft)} or never`
+        : c.archived ? `🗄️ archived · back in ${fmt(c.archivedMsLeft)}` : '📦 open me';
     }
     for (const [id, entry] of capsules) {
       if (!seen.has(id)) { scene.remove(entry.mesh); entry.marker.remove(); capsules.delete(id); }

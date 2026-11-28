@@ -97,3 +97,46 @@ test('list omits photos (hasPhoto flag); single capsule route returns them', asy
   r = await fetch(`${base}/api/capsules/nope`);
   assert.equal(r.status, 404);
 });
+
+test('opening archives a capsule for everyone for 5 minutes', async () => {
+  clock = 10_000_000;
+  let r = await post('/api/debug/capsule', { lat: 49.3, lng: -123.3, text: 'archive me' });
+  const cap = await r.json();
+
+  r = await post(`/api/capsules/${cap.id}/open`, {});
+  assert.equal(r.status, 200);
+  const opened = await r.json();
+  assert.equal(opened.notes.length, 1, 'opener sees the notes');
+  assert.equal(opened.archived, true);
+
+  r = await post(`/api/capsules/${cap.id}/open`, {});
+  assert.equal(r.status, 423, 'second opener is turned away');
+
+  let listed = (await (await fetch(base + '/api/capsules')).json()).find(c => c.id === cap.id);
+  assert.equal(listed.archived, true);
+  assert.equal(listed.notes.length, 0, 'archived notes are hidden from the list');
+  assert.equal(listed.archivedMsLeft, 5 * 60 * 1000);
+
+  clock += 5 * 60 * 1000;
+  listed = (await (await fetch(base + '/api/capsules')).json()).find(c => c.id === cap.id);
+  assert.equal(listed.archived, false);
+  r = await post(`/api/capsules/${cap.id}/open`, {});
+  assert.equal(r.status, 200, 'opens again after the archive ends');
+});
+
+test('junk capsules archive too (in memory)', async () => {
+  clock = 20_000_000;
+  for (const m of [0, 5, 10]) await post('/api/debug/capsule', { lat: 49.31 + m / 111320, lng: -123.31 });
+  const junk = (await (await fetch(base + '/api/capsules')).json()).find(c => c.owner === 'year-2087' && Math.abs(c.lat - 49.31) < 0.001);
+  let r = await post(`/api/capsules/${junk.id}/open`, {});
+  assert.equal(r.status, 200);
+  r = await post(`/api/capsules/${junk.id}/open`, {});
+  assert.equal(r.status, 423);
+});
+
+test('opening a locked capsule is refused', async () => {
+  clock = 30_000_000;
+  const cap = await (await post('/api/capsules', { lat: 49.32, lng: -123.32, owner: 'Z', text: 'wait' })).json();
+  const r = await post(`/api/capsules/${cap.id}/open`, {});
+  assert.equal(r.status, 403);
+});
