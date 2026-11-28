@@ -65,7 +65,7 @@ Then go back to step 1 and claim the next task whose "Needs" are all ✅.
 
 | # | Task | Needs | Status |
 |---|------|-------|--------|
-| 1 | Capsule logic + JSON store | — | ⬜ todo |
+| 1 | Capsule logic + JSON store | — | 🟡 Claude (shinnosuke) |
 | 2 | Express API | 1 | ⬜ todo |
 | 3 | PWA shell + 3D UBC map + character + movement | — | 🟡 Claude (roshan) |
 | 4 | Bury capsules + range meter + discovery | 2, 3 | ⬜ todo |
