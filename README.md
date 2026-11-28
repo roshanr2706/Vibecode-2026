@@ -4,8 +4,8 @@
 
 Bury goofy time capsules (a photo, a message, or both) anywhere on a 3D map of
 UBC. Each one stays locked for a random amount of time. Once it ripens, whoever
-wanders past next gets a popup, cracks it open with **HUSS HUSS HUSS** (or
-**ALMOST ALMOST ALMOST**), reads what everyone left, upvotes the best note and
+wanders past next gets a popup, cracks it open with **HUSS HUSS HUSS** (or **ALMOST ALMOST
+ALMOST**, or **I GOT THIS**), reads what everyone left, upvotes the best note and
 leaves their own. At the end of the day, **⏪ My Day** rewinds your whole walk as
 a VHS-style video.
 
@@ -23,12 +23,18 @@ It solves no problems. It's useless on purpose. 💜
 - **Range meter**: how many capsules are "sniffing you" within 40 m. It lies
   sometimes ("9,999" … "jk").
 - **HUSS HUSS HUSS**: tap 3 times to open. Each tap slams a giant word at a random
-  angle and plays one take of the chant. HUSS or ALMOST is picked at random.
+  angle and plays one take of the chant. HUSS, ALMOST or I GOT THIS is picked at
+  random.
 - **Notes + upvotes**: one vote per phone; 👑 crown on the top note; the
   "downvote" button adds 3 votes.
 - **TIME PARADOX**: open your own capsule and the screen flips upside down.
 - **Year-2087 junk**: busy spots (3+ capsules) spawn capsules from the future
   ("the future is mostly pigeons").
+- **Uncle Dale**: a relaxed beach dad north of Main Mall. Walk up for a wise
+  quote ("Kid, the tide doesn't hurry…") and a random capsule from his van.
+- **Real UBC weather**: live from Open-Meteo (no key; only UBC's coordinates are
+  sent), shown in 3D: rain, storm, snow, fog, clouds, sun. Tap the chip to cycle.
+- **E-scooter hit-and-runs**: every so often a rider flattens your dude.
 - **Useless extras**: rubber-duck rain, "approximately Thursday" clock, kazoo and
   airhorn, buildings that yell clips at you when you walk up.
 - **⏪ My Day**: camera rewinds your route, the dude walks it backwards, the
@@ -62,7 +68,9 @@ Open the `https://….trycloudflare.com` link it prints on your phone, then use
 
 - Two browser windows (one private) = two different people.
 - `?huss`, `?huss=huss`, `?huss=almost` open the HUSS screen straight away.
-- `?fast` makes every gag fire 10× more often.
+- `?fast` makes every gag fire 10× more often; `?weather=snow` forces weather.
+- **🛠 debug** button: change speed and weather, spawn unlocked capsules nearby,
+  trigger events, restock Uncle Dale.
 
 ## How it's built
 
