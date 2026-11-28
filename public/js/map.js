@@ -11,9 +11,18 @@ const MIN_HEIGHT = 9;
 const ROOF = 2.5;
 const RAW_HEIGHT = ['max', ['coalesce', ['get', 'render_height'], 10], MIN_HEIGHT];
 const BASE = ['*', ['coalesce', ['get', 'render_min_height'], 0], SCALE];
-const PALETTE_KEY = ['%', ['floor', ['*', ['coalesce', ['get', 'render_height'], 10], 3.7]], 5];
-const WALLS = ['#ffa8e4', '#a6f4ff', '#fff07a', '#bfffa6', '#d2b4ff'];
-const ROOFS = ['#e0559f', '#3fb8d4', '#f0b429', '#5fcf6a', '#8a5cf0'];
+const WALLS = ['#ffa8e4', '#a6f4ff', '#fff07a', '#bfffa6', '#d2b4ff',
+  '#ffb59e', '#9effd8', '#ffd59e', '#b0c4ff', '#e4ff8f', '#ff9ec2', '#c9f0ff'];
+const ROOFS = ['#e0559f', '#3fb8d4', '#f0b429', '#5fcf6a', '#8a5cf0',
+  '#ef6a4a', '#1fbf94', '#e88a1a', '#4a6cf0', '#8fbf1f', '#d6336c', '#2f8fd8'];
+// Trim (brass bands) and window glass also vary per building.
+const TRIMS = ['#ffc252', '#ff6fb5', '#7a5cff', '#ff8a3d', '#3ddc97', '#ffe14d',
+  '#c04dff', '#4dc9ff', '#ff5e7a', '#ffd23d', '#6be0ff', '#ff9f1c'];
+const GLASS = [['#9edbd4', '#72a4bc'], ['#ffd6f2', '#e39acb'], ['#d6f5ff', '#8cc8e8'],
+  ['#fff2b3', '#e0c36a'], ['#e6d6ff', '#a88be0'], ['#c8ffd9', '#7fcf9c']];
+// Pseudo-random colour per building: hash its OSM feature id (sin-hash), so
+// neighbours differ but each building keeps the same colour across reloads.
+const PALETTE_KEY = ['%', ['floor', ['*', ['abs', ['sin', ['floor', ['/', ['coalesce', ['id'], 0], 10]]]], 10000]], WALLS.length];
 
 const paletteOf = (cols) =>
   ['match', PALETTE_KEY, ...cols.slice(0, -1).flatMap((c, i) => [i, c]), cols.at(-1)];
@@ -40,16 +49,18 @@ function registerBuildingTiles(map) {
     ctx.fill();
   };
   const save = (id) => map.addImage(id, ctx.getImageData(0, 0, 64, 64), { pixelRatio: 2 });
-  const stone = '#fff3cb', ink = '#4b355a', brass = '#ffc252';
+  const stone = '#fff3cb', ink = '#4b355a';
 
   WALLS.forEach((wall, i) => {
+    const brass = TRIMS[i % TRIMS.length];
+    const [glassA, glassB] = GLASS[i % GLASS.length];
     rect(wall, 0, 0, 64, 64);
     // Paired arcade windows, fluted piers and a stepped cornice.
     for (const x of [16, 48]) {
       arch(stone, x, 29, 13, 54);
       arch(ink, x, 29, 10, 51);
-      rect('#9edbd4', x - 7, 30, 6, 17);
-      rect('#72a4bc', x + 2, 30, 5, 17);
+      rect(glassA, x - 7, 30, 6, 17);
+      rect(glassB, x + 2, 30, 5, 17);
       rect(brass, x - 9, 36, 18, 2);
       rect(ROOFS[i], x - 14, 54, 28, 3);
       rect(stone, x - 2, 14, 4, 6);
