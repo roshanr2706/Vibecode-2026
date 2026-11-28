@@ -81,6 +81,6 @@ with the claim → branch → merge → done workflow and task board in
 
 ## Team
 
-- _add names here_
+**BackToCBTF**
 
 Built in 2 hours on Nov 27, 2026, with a lot of help from AI coding agents.
