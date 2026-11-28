@@ -174,6 +174,111 @@ export function createScene(map) {
         if (d.position.y === 0) u.landed = now;
       } else if (now - u.landed > 3000) { scene.remove(d); ducks.splice(i, 1); }
     }
+    animateExtras(now, t);
+  }
+
+  // ---------- Task 10: e-scooter hit-and-runs ----------
+  const LIME = 0x8ee000;
+  function makeRider() {
+    const g = new THREE.Group();
+    const deck = box(0.5, 0.12, 1.6, 0x2b2b2b); deck.position.y = 0.3; g.add(deck);
+    for (const z of [-0.7, 0.7]) {
+      const w = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.16, 12), mat(0x111111));
+      w.rotation.z = Math.PI / 2; w.position.set(0, 0.2, z); g.add(w);
+    }
+    const stem = box(0.12, 1.6, 0.12, LIME); stem.position.set(0, 1.1, 0.72); stem.rotation.x = -0.12; g.add(stem);
+    const bar = box(1.0, 0.1, 0.1, 0x111111); bar.position.set(0, 1.88, 0.62); g.add(bar);
+    // the rider: hoodie, jeans, earbuds in, zero awareness
+    for (const x of [-0.18, 0.18]) { const l = box(0.3, 0.9, 0.3, 0x3355aa); l.position.set(x, 0.81, -0.1); g.add(l); }
+    const hoodie = box(0.9, 1, 0.5, 0x333333); hoodie.position.set(0, 1.75, 0); hoodie.rotation.x = 0.25; g.add(hoodie);
+    const h = box(0.7, 0.7, 0.7, 0xc98b5a); h.position.set(0, 2.6, 0.2); g.add(h);
+    const hood = box(0.78, 0.4, 0.78, 0x333333); hood.position.set(0, 2.9, 0.15); g.add(hood);
+    for (const x of [-0.3, 0.3]) { const a = box(0.25, 0.9, 0.25, 0x333333); a.position.set(x, 1.9, 0.4); a.rotation.x = -1.1; g.add(a); }
+    g.scale.setScalar(CHAR_SCALE);
+    return g;
+  }
+
+  const riders = []; // { mesh, from, to, start, dur, hitAt, hit, onHit }
+  let knockUntil = 0, knockSide = 1;
+  const stars = new THREE.Group();
+  for (let i = 0; i < 4; i++) {
+    const st = box(0.18, 0.18, 0.18, 0xffe600); st.position.set(Math.cos(i * 1.57) * 0.6, 0, Math.sin(i * 1.57) * 0.6); stars.add(st);
+  }
+  stars.visible = false; body.add(stars);
+
+  function scooterHit(onHit) {
+    const ang = Math.random() * Math.PI * 2;
+    const dx = Math.sin(ang), dz = Math.cos(ang);
+    const from = { x: player.position.x - dx * 90, z: player.position.z - dz * 90 };
+    const to = { x: player.position.x + dx * 90, z: player.position.z + dz * 90 };
+    const mesh = makeRider();
+    mesh.rotation.y = ang;
+    mesh.position.set(from.x, 0, from.z);
+    scene.add(mesh);
+    riders.push({ mesh, from, to, start: performance.now(), dur: 2400, hit: false, onHit });
+  }
+
+  function animateExtras(now, t) {
+    for (let i = riders.length - 1; i >= 0; i--) {
+      const r = riders[i];
+      const k = (now - r.start) / r.dur;
+      // aim at wherever the player is now, so walking doesn't dodge it (it's a gag)
+      if (!r.hit) {
+        r.to = { x: player.position.x * 2 - r.from.x, z: player.position.z * 2 - r.from.z };
+      }
+      r.mesh.position.set(r.from.x + (r.to.x - r.from.x) * k, 0, r.from.z + (r.to.z - r.from.z) * k);
+      r.mesh.rotation.z = Math.sin(t * 20) * 0.05;
+      if (!r.hit && k >= 0.5) {
+        r.hit = true;
+        knockUntil = now + 2800; knockSide = Math.random() < 0.5 ? 1 : -1;
+        r.onHit?.();
+      }
+      if (k >= 1) { scene.remove(r.mesh); riders.splice(i, 1); }
+    }
+    if (now < knockUntil) {
+      // slam to the ground sideways, lie there seeing stars, get back up
+      const k = Math.min(1, (now - (knockUntil - 2800)) / 120, (knockUntil - now) / 400);
+      body.rotation.z = knockSide * (Math.PI / 2) * k;
+      legL.rotation.x = legR.rotation.x = armL.rotation.x = armR.rotation.x = 0;
+      stars.visible = k > 0.9; stars.position.y = 2.9; stars.rotation.y = t * 6;
+    } else stars.visible = false;
+
+    if (npc) {
+      npc.armR.rotation.z = 2.4 + Math.sin(t * 4) * 0.4; // friendly wave
+      npc.body.position.y = Math.abs(Math.sin(t * 2)) * 0.3;
+    }
+  }
+
+  // ---------- Task 11: Uncle Dale (beach-dad NPC) ----------
+  let npc = null;
+  function addNpc(lngLat) {
+    const g = new THREE.Group();
+    const b = new THREE.Group(); g.add(b);
+    const skin = 0xff9f8f, beard = 0x6b3f1d;
+    const flop = (x) => { const f = box(0.42, 0.06, 0.7, 0x2fb5a5); f.position.set(x, 0.03, 0.05); b.add(f); };
+    flop(-0.3); flop(0.3);
+    for (const x of [-0.3, 0.3]) { const l = box(0.34, 0.6, 0.34, skin); l.position.set(x, 0.36, 0); b.add(l); }
+    const shorts = box(1.3, 0.55, 0.9, 0x5a6470); shorts.position.y = 0.9; b.add(shorts);
+    const belly = box(1.4, 1.1, 1.0, 0xffffff); belly.position.y = 1.7; b.add(belly);
+    const gut = box(1.1, 0.7, 0.3, 0xffffff); gut.position.set(0, 1.55, 0.6); b.add(gut);
+    const armL = new THREE.Group(); armL.position.set(-0.85, 2.15, 0); b.add(armL);
+    const al = box(0.32, 1.0, 0.32, skin); al.position.y = -0.5; armL.add(al); armL.rotation.z = -0.25;
+    const armR = new THREE.Group(); armR.position.set(0.85, 2.15, 0); b.add(armR);
+    const ar = box(0.32, 1.0, 0.32, skin); ar.position.y = -0.5; armR.add(ar);
+    const head = box(0.85, 0.85, 0.85, skin); head.position.y = 2.7; b.add(head);
+    const backHair = box(0.9, 0.5, 0.25, beard); backHair.position.set(0, 2.6, -0.45); b.add(backHair);
+    const tail = box(0.3, 0.9, 0.2, beard); tail.position.set(0, 2.1, -0.5); b.add(tail);
+    for (const x of [-0.45, 0.45]) { const side = box(0.08, 0.45, 0.6, beard); side.position.set(x, 2.65, -0.1); b.add(side); }
+    const bd = box(0.86, 0.35, 0.3, beard); bd.position.set(0, 2.38, 0.33); b.add(bd);
+    const mouth = box(0.3, 0.1, 0.05, 0x8a1f1f); mouth.position.set(0, 2.5, 0.48); b.add(mouth);
+    for (const x of [-0.18, 0.18]) { const e = box(0.1, 0.12, 0.05, 0x000000); e.position.set(x, 2.85, 0.43); b.add(e); }
+    const brow = box(0.6, 0.06, 0.05, beard); brow.position.set(0, 2.98, 0.43); b.add(brow);
+    g.scale.setScalar(CHAR_SCALE * 1.1);
+    const p = toLocal(lngLat);
+    g.position.set(p.x, 0, p.z);
+    g.rotation.y = 0; // faces south, toward campus (π would be north)
+    scene.add(g);
+    npc = { group: g, body: b, armR };
   }
 
   // ---------- MapLibre custom layer ----------
@@ -202,5 +307,5 @@ export function createScene(map) {
   };
   map.addLayer(layer);
 
-  return { setPlayer, setCapsules, addHat, duckRain, trip, panic, onCapsuleTap, toLocal };
+  return { setPlayer, setCapsules, addHat, duckRain, trip, panic, onCapsuleTap, toLocal, scooterHit, addNpc };
 }

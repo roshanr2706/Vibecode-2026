@@ -165,10 +165,15 @@ async function timeParadox() {
   document.body.classList.remove('flip');
 }
 
-scene.onCapsuleTap(async capsule => {
+scene.onCapsuleTap(capsule => {
   if (opening) return;
   if (distanceMeters(state.pos, capsule) > RANGE_M) return toast('too far. walk. with legs.');
   if (capsule.locked) return toast('🥚 incubating… or never');
+  return openCapsule(capsule);
+});
+
+async function openCapsule(capsule) {
+  if (opening) return;
   opening = true;
   try {
     if (capsule.owner === device) await timeParadox();
@@ -181,7 +186,7 @@ scene.onCapsuleTap(async capsule => {
   } finally {
     opening = false;
   }
-});
+}
 moveListeners.push(checkDiscovery);
 checkDiscovery();
 refresh();
@@ -196,7 +201,19 @@ startGags({
   scene,
   meter: showMeterJoke,
   setClock: (s) => (document.getElementById('clock').textContent = s),
+  onScooterHit() { // Task 10
+    navigator.vibrate?.([60, 40, 200]);
+    play('airhorn');
+    toast(pick([
+      '🛴 BONK. hit and run. classic.',
+      '🛴 a scooter. on the sidewalk. again.',
+      '🛴 they said "sorry" in a way that meant "not sorry".',
+      '🛴 you have been scootered.',
+      '🛴 lie there for a bit. it builds character.',
+    ]));
+  },
 });
+function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
 
 // ---------- Task 7: hats + day log + rewind recap ----------
 // recordOpened(capsule) is called by the 5b tap handler after a non-paradox HUSS open.
@@ -263,3 +280,15 @@ import { startBuildingAudio } from './buildingAudio.js';
 const buildingAudio = startBuildingAudio();
 moveListeners.push((pos) => buildingAudio.onMove(pos));
 window.cm.buildingAudio = buildingAudio;
+
+// ---------- Task 11: Uncle Dale ----------
+import { startNpc } from './npc.js';
+const dale = startNpc({
+  map, scene, toast,
+  getPos: () => state.pos,
+  // any opened capsule from anywhere on campus, mine excluded (no paradox from a gift)
+  getGift: () => pick(state.capsules.filter(c => !c.locked && c.owner !== device)) ?? null,
+  onGift: openCapsule,
+});
+moveListeners.push(dale.onMove);
+window.cm.dale = dale;
