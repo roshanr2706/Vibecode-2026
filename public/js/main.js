@@ -4,6 +4,7 @@
 import { createMap, UBC } from './map.js';
 import { createScene } from './scene3d.js';
 import { createControls } from './controls.js';
+import './huss.js'; // Task 5a: registers the /?huss test hook
 
 // ---------- state ----------
 const device = localStorage['cm.device'] || (localStorage['cm.device'] = crypto.randomUUID());
