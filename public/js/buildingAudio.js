@@ -2,7 +2,7 @@
 // Uses the building label points (one per building). Fires once when you get
 // within NEAR_M of a building; that building re-arms after you walk LEAVE_M away.
 // Never overlaps itself, and won't play the same clip twice in a row.
-const CLIPS = ['bldg-ace', 'bldg-2', 'bldg-3', 'bldg-4', 'bldg-5', 'bldg-6', 'bldg-bank'];
+const CLIPS = ['bldg-ace', 'bldg-2', 'bldg-3', 'bldg-4', 'bldg-5', 'bldg-6', 'bldg-7', 'bldg-bank'];
 const NEAR_M = 30;
 const LEAVE_M = 60;
 const COOLDOWN_MS = 3000; // gap after a clip ends before another can start

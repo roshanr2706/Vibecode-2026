@@ -1,11 +1,12 @@
-// HUSS HUSS HUSS (or ALMOST ALMOST ALMOST) — tap 3 times to open a capsule.
-// Each open randomly picks a chant; both mp3s hold three takes, one per tap.
+// HUSS HUSS HUSS (or ALMOST ×3, or I GOT THIS ×3) — tap 3 times to open a capsule.
+// Each open randomly picks a chant; each mp3 holds three takes, one per tap.
 import { play } from './sfx.js';
 
 const COLORS = ['#ff4fd8', '#9dfcff', '#b6ff3b', '#fff36b', '#ff7b00', '#ff2b2b', '#7a00ff'];
 const CHANTS = [
   { sound: 'huss', word: 'HUSS', hints: ['TAP TAP TAP', 'AGAIN', 'ONE MORE', 'HUSS!!!'] },
   { sound: 'almost', word: 'ALMOST', hints: ['TAP TAP TAP', 'ahhh…', 'almost…', 'ALMOST!!!'] },
+  { sound: 'gotthis', word: 'I GOT THIS', hints: ['TAP TAP TAP', 'i got this', 'I GOT THIS', 'I GOT THIS!!!'] },
 ];
 const rand = (a, b) => a + Math.random() * (b - a);
 
@@ -34,16 +35,17 @@ export function hussOpen(force) {
       const slam = document.createElement('div');
       slam.className = 'slam absolute pointer-events-none whitespace-nowrap';
       slam.textContent = taps < 3 ? chant.word : `${chant.word}!`;
-      const size = rand(10, 22) / (chant.word.length > 4 ? 1.6 : 1); // vw
+      const size = rand(10, 22) / (chant.word.length > 6 ? 2.6 : chant.word.length > 4 ? 1.6 : 1); // vw
       slam.style.cssText += `--r:${rand(-75, 75)}deg;
         translate:-50% -50%; z-index:2;
         font-size:${size}vw; font-weight:900; line-height:1;
         color:${COLORS[Math.floor(Math.random() * COLORS.length)]};
         -webkit-text-stroke: ${Math.max(2, size / 5)}px #000;
         text-shadow: ${rand(-10, 10)}px ${rand(4, 12)}px 0 #000;`;
-      // Mostly random, but keep the word's centre on screen.
-      slam.style.left = `${rand(8, 92)}vw`;
-      slam.style.top = `${rand(8, 92)}vh`;
+      // Mostly random, but keep the word's centre on screen (long phrases nearer the middle).
+      const edge = chant.word.length > 6 ? 25 : 8;
+      slam.style.left = `${rand(edge, 100 - edge)}vw`;
+      slam.style.top = `${rand(edge, 100 - edge)}vh`;
       overlay.appendChild(slam);
 
       cap.classList.remove('wobble', 'shake-1', 'shake-2', 'shake-3');
@@ -68,7 +70,7 @@ export function hussOpen(force) {
   });
 }
 
-// Test hook: /?huss (random chant), /?huss=huss or /?huss=almost to force one.
+// Test hook: /?huss (random chant), /?huss=huss, =almost or =gotthis to force one.
 const testParam = new URLSearchParams(location.search).get('huss');
 if (testParam !== null) {
   setTimeout(() => hussOpen(testParam || undefined).then(() => console.log('HUSS done')), 800);
