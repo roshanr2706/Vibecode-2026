@@ -46,6 +46,21 @@ export function createScene(map) {
   };
   const legL = limb(0.42, 0.9, 0x2b6bff, -0.25, 0.9);
   const legR = limb(0.42, 0.9, 0x2b6bff, 0.25, 0.9);
+  // The campus dress code specifies one entire rubber duck per foot.
+  for (const leg of [legL, legR]) {
+    const slipper = box(0.54, 0.32, 0.95, 0xffce18);
+    slipper.position.set(0, -0.75, 0.23);
+    const duckHead = box(0.43, 0.38, 0.38, 0xffe63b);
+    duckHead.position.set(0, -0.55, 0.59);
+    const bill = box(0.38, 0.11, 0.27, 0xff681f);
+    bill.position.set(0, -0.57, 0.85);
+    leg.add(slipper, duckHead, bill);
+    for (const side of [-1, 1]) {
+      const eye = box(0.05, 0.09, 0.09, 0x251a20);
+      eye.position.set(side * 0.22, -0.49, 0.65);
+      leg.add(eye);
+    }
+  }
   const armL = limb(0.3, 0.9, 0xfff36b, -0.66, 1.85);
   const armR = limb(0.3, 0.9, 0xfff36b, 0.66, 1.85);
 
@@ -135,8 +150,42 @@ export function createScene(map) {
 
   // ---------- player state + gags ----------
   let moving = false, lastMoveT = 0, tripUntil = 0, panicUntil = 0;
+  const foot = new THREE.Shape();
+  foot.moveTo(-0.45, -0.6);
+  foot.lineTo(-1.25, 0.95);
+  foot.lineTo(-0.35, 0.55);
+  foot.lineTo(0, 1.45);
+  foot.lineTo(0.35, 0.55);
+  foot.lineTo(1.25, 0.95);
+  foot.lineTo(0.45, -0.6);
+  foot.closePath();
+  const printGeo = new THREE.ShapeGeometry(foot);
+  printGeo.rotateX(-Math.PI / 2);
+  const ink = new THREE.MeshBasicMaterial({ color: 0xff721a });
+  const prints = Array.from({ length: 8 }, () => {
+    const print = new THREE.Mesh(printGeo, ink);
+    print.visible = false;
+    scene.add(print);
+    return print;
+  });
+  let lastStep, step = 0;
   function setPlayer(lngLat, heading = 0) {
     const p = toLocal(lngLat);
+    if (!lastStep) lastStep = p;
+    const stride = Math.hypot(p.x - lastStep.x, p.z - lastStep.z);
+    if (stride >= 3) {
+      if (stride < 15) {
+        const print = prints[step % prints.length];
+        const side = step % 2 ? 1.6 : -1.6;
+        print.position.set(lastStep.x + side * Math.cos(heading), 0.15, lastStep.z + side * Math.sin(heading));
+        print.rotation.y = -heading;
+        print.visible = true;
+        step++;
+      } else {
+        for (const print of prints) print.visible = false;
+      }
+      lastStep = p;
+    }
     player.position.set(p.x, 0, p.z);
     player.rotation.y = Math.PI - heading; // heading: radians clockwise from north
     moving = true; lastMoveT = performance.now();

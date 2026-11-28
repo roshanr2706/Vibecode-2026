@@ -105,6 +105,8 @@ function refresh() {
 }
 
 const bury = document.getElementById('bury');
+const receipt = document.getElementById('soil-receipt');
+let receiptTimer;
 bury.addEventListener('click', async () => {
   bury.disabled = true;
   try {
@@ -114,6 +116,9 @@ bury.addEventListener('click', async () => {
     });
     if (result) {
       play('kazoo');
+      receipt.hidden = false;
+      clearTimeout(receiptTimer);
+      receiptTimer = setTimeout(() => { receipt.hidden = true; }, 3200);
       // Any poll already in flight may have read before the capsule was buried.
       await refreshing;
       await refresh();

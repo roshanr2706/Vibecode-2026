@@ -29,11 +29,11 @@ export function showCapsule(capsule, { device, onAdd, onVote }) {
     const max = Math.max(0, ...notes.map(n => n.votes));
     dialog.innerHTML = `
       <div class="flex items-center justify-between gap-2 mb-3">
-        <h2 class="text-xl font-black">📦 from the past</h2>
+        <h2 class="text-xl font-black">🪱 Worm Archives</h2>
         <button class="goofy-btn text-sm" data-close>close</button>
       </div>
       <ol class="grid gap-3"></ol>
-      <button class="goofy-btn mt-4 w-full" data-add>➕ add yours</button>`;
+      <button class="goofy-btn mt-4 w-full" data-add>➕ File another fossil</button>`;
     const list = dialog.querySelector('ol');
     for (const n of notes) {
       const li = document.createElement('li');
