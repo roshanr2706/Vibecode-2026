@@ -5,7 +5,7 @@ import { createMap, UBC } from './map.js';
 import { createScene } from './scene3d.js';
 import { createControls } from './controls.js';
 import { hussOpen } from './huss.js'; // also registers the /?huss test hook
-import { createCapsule, listCapsules, addNote, voteNote } from './api.js';
+import { getCapsule, createCapsule, listCapsules, addNote, voteNote } from './api.js';
 import { showCapsule } from './capsuleView.js';
 import { play } from './sfx.js';
 import { openCompose } from './compose.js';
@@ -184,11 +184,12 @@ async function openCapsule(capsule) {
   if (opening) return;
   opening = true;
   try {
+    // The list poll has no photos; fetch the full capsule while the HUSS plays.
+    const full = getCapsule(capsule.id).catch(() => capsule);
     if (capsule.owner === device) await timeParadox();
-    else {
-      await hussOpen();
-      if (!state.opened.includes(capsule.id)) recordOpened(capsule); // Task 7: hat + recap card
-    }
+    else await hussOpen();
+    capsule = await full;
+    if (capsule.owner !== device && !state.opened.includes(capsule.id)) recordOpened(capsule); // Task 7: hat + recap card
     if (!state.opened.includes(capsule.id)) state.opened.push(capsule.id);
     viewCapsule(capsule);
   } finally {

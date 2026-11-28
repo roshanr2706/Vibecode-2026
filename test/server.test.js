@@ -73,3 +73,27 @@ test('debug capsule is unlocked immediately', async () => {
   r = await post('/api/debug/capsule', { lat: 'x', lng: 1 });
   assert.equal(r.status, 400);
 });
+
+test('list omits photos (hasPhoto flag); single capsule route returns them', async () => {
+  const photo = 'data:image/jpeg;base64,' + 'A'.repeat(5000);
+  let r = await post('/api/capsules', { lat: 10, lng: 10, owner: 'P', text: 'pic', photo });
+  assert.equal(r.status, 201);
+  const cap = await r.json();
+  clock = cap.unlockAt; // unlock it
+
+  const list = await (await fetch(base + '/api/capsules')).json();
+  const listed = list.find(c => c.id === cap.id);
+  assert.equal(listed.notes[0].photo, null);
+  assert.equal(listed.notes[0].hasPhoto, true);
+  assert.equal(listed.notes[0].text, 'pic');
+  assert.ok(!JSON.stringify(list).includes('AAAAAAAAAA'), 'no photo bytes in the list');
+
+  r = await fetch(`${base}/api/capsules/${cap.id}`);
+  assert.equal(r.status, 200);
+  const full = await r.json();
+  assert.equal(full.notes[0].photo, photo);
+  assert.equal(full.notes[0].hasPhoto, true);
+
+  r = await fetch(`${base}/api/capsules/nope`);
+  assert.equal(r.status, 404);
+});
