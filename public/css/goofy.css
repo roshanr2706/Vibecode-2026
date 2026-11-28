@@ -1,6 +1,6 @@
 /* Capsule Map — deliberately goofy styles */
 html, body, button, input, textarea {
-  font-family: "Comic Sans MS", "Comic Neue", cursive;
+  font-family: "Comic Sans MS", "Comic Neue", "Chalkboard SE", "Comic Sans", sans-serif;
 }
 body { -webkit-user-select: none; user-select: none; touch-action: none; }
 

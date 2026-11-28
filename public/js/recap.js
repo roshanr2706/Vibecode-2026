@@ -91,12 +91,12 @@ export async function playRecap({ map, scene, trail, opened }) {
       ctx.drawImage(src, 0, 0, out.width, out.height);
       ctx.fillStyle = 'rgba(0,0,0,0.12)';
       for (let y = (now / 20) % 4; y < out.height; y += 4) ctx.fillRect(0, y, out.width, 1); // VHS lines
-      ctx.font = `900 ${Math.round(out.width / 16)}px "Comic Sans MS", cursive`;
+      ctx.font = `900 ${Math.round(out.width / 16)}px "Comic Sans MS", "Comic Neue", sans-serif`;
       ctx.textAlign = 'center'; ctx.lineWidth = 6; ctx.strokeStyle = '#000'; ctx.fillStyle = '#fff36b';
       const y1 = out.height * 0.12;
       ctx.strokeText('⏪ REWINDING YOUR DAY ⏪', out.width / 2, y1);
       ctx.fillText('⏪ REWINDING YOUR DAY ⏪', out.width / 2, y1);
-      ctx.font = `700 ${Math.round(out.width / 26)}px "Comic Sans MS", cursive`;
+      ctx.font = `700 ${Math.round(out.width / 26)}px "Comic Sans MS", "Comic Neue", sans-serif`;
       ctx.fillStyle = '#9dfcff';
       ctx.strokeText(fmtClock(clockT), out.width / 2, y1 + out.width / 18);
       ctx.fillText(fmtClock(clockT), out.width / 2, y1 + out.width / 18);
@@ -115,7 +115,7 @@ export async function playRecap({ map, scene, trail, opened }) {
           ctx.drawImage(card.img, x + pad, y + pad, w - pad * 2, ih);
           textY = y + pad + ih + 30;
         }
-        ctx.fillStyle = '#000'; ctx.font = `700 ${Math.round(out.width / 34)}px "Comic Sans MS", cursive`;
+        ctx.fillStyle = '#000'; ctx.font = `700 ${Math.round(out.width / 34)}px "Comic Sans MS", "Comic Neue", sans-serif`;
         for (const [n, line] of wrap(ctx, card.text || '📦 a capsule', w - pad * 2).entries()) {
           ctx.fillText(line, out.width / 2, textY + n * (out.width / 30));
         }
