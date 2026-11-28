@@ -13,7 +13,13 @@ import { renderMeter, showMeterJoke } from './meter.js';
 import { startGags } from './gags.js';
 
 // ---------- state ----------
-const device = localStorage['cm.device'] || (localStorage['cm.device'] = crypto.randomUUID());
+// crypto.randomUUID only exists on https/localhost; plain-http LAN demos need a fallback.
+const uuid = () => crypto.randomUUID?.() ??
+  'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+    const r = crypto.getRandomValues(new Uint8Array(1))[0] % 16;
+    return (c === 'x' ? r : (r & 3) | 8).toString(16);
+  });
+const device = localStorage['cm.device'] || (localStorage['cm.device'] = uuid());
 export const state = { pos: { ...UBC }, heading: 0, capsules: [], device };
 
 // ---------- PWA ----------
