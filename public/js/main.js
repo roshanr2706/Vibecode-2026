@@ -257,3 +257,9 @@ myDay.addEventListener('click', async () => {
     } else toast('your browser refused to remember today');
   } finally { myDay.disabled = false; }
 });
+
+// ---------- building proximity audio ----------
+import { startBuildingAudio } from './buildingAudio.js';
+const buildingAudio = startBuildingAudio();
+moveListeners.push((pos) => buildingAudio.onMove(pos));
+window.cm.buildingAudio = buildingAudio;
