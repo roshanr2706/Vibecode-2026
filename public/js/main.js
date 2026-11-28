@@ -266,3 +266,9 @@ const scooters = startScooters({
   getHeading: () => state.heading,
 });
 moveListeners.push(scooters.onMove);
+
+// ---------- building proximity audio ----------
+import { startBuildingAudio } from './buildingAudio.js';
+const buildingAudio = startBuildingAudio();
+moveListeners.push((pos) => buildingAudio.onMove(pos));
+window.cm.buildingAudio = buildingAudio;
