@@ -12,11 +12,12 @@ function yearsAgo(id) {
 const who = (author, device) =>
   author === device ? 'you (allegedly)' : author === 'year-2087' ? 'year-2087' : `stranger #${String(author).slice(0, 4)}`;
 
-export function showCapsule(capsule, { device, onAdd, onVote }) {
+export function showCapsule(capsule, { device, onAdd, onVote, side = false, onClose }) {
   const overlay = document.getElementById('overlay');
   const dialog = document.createElement('dialog');
   dialog.className = 'fixed inset-0 m-auto w-[min(28rem,calc(100%-2rem))] max-h-[85dvh] overflow-y-auto touch-pan-y rounded-2xl border-4 border-black bg-yellow-200 p-5 shadow-[6px_6px_0_#ff4fd8] backdrop:bg-black/60';
   dialog.setAttribute('aria-label', 'Capsule notes');
+  if (side) dialog.classList.add('cap-side'); // party layout: notes on the right, dancer on the left
   overlay.append(dialog);
   overlay.classList.remove('hidden');
   overlay.style.zIndex = '';
@@ -100,6 +101,7 @@ export function showCapsule(capsule, { device, onAdd, onVote }) {
   dialog.addEventListener('close', () => {
     dialog.remove();
     if (!overlay.childElementCount) overlay.classList.add('hidden');
+    onClose?.();
   }, { once: true });
   dialog.showModal();
 }
