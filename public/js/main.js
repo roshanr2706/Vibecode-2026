@@ -80,7 +80,10 @@ function checkDiscovery() {
     seen.add(capsule.id);
     discovered = true;
   }
-  if (discovered) toast('📦 a capsule from the past smells you');
+  if (discovered) {
+    toast('📦 a capsule from the past smells you');
+    danceParty({ scene, toast }); // Task 15
+  }
 }
 
 function paintCapsules() {
@@ -323,6 +326,13 @@ startDebug({
     '🤸 trip': () => scene.trip(),
     '😱 panic': () => scene.panic(),
     '📈 meter lie': () => showMeterJoke(),
+    '🔔 grade notification': () => gradeNotification({ toast }),
+    '💃 dance': () => danceParty({ scene, toast }),
     '⚡ lightning': () => { const was = window.cm.weather.kind; window.cm.weather.set('storm'); setTimeout(() => window.cm.weather.set(was), 6000); },
   },
 });
+
+// ---------- Tasks 14, 15: fake grade notifications + capsule dance ----------
+import { startGradeNotifications, gradeNotification } from './notify.js';
+import { danceParty } from './dance.js';
+startGradeNotifications({ toast });
