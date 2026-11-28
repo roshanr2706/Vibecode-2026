@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no" />
+  <meta name="theme-color" content="#ff4fd8" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>Capsule Map</title>
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="/icon.svg" />
+  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" />
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script type="importmap">
+    { "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js" } }
+  </script>
+  <link rel="stylesheet" href="/css/goofy.css" />
+</head>
+<body class="overflow-hidden bg-yellow-200">
+  <div id="map" class="fixed inset-0"></div>
+
+  <!-- HUD -->
+  <div id="clock" class="hud fixed top-3 right-3 goofy-chip">approximately Thursday</div>
+  <button id="myday" class="hud fixed top-3 left-3 goofy-btn text-sm">⏪ My Day</button>
+  <button id="gps" class="hud fixed top-16 left-3 goofy-btn text-xs">📡 GPS: ?</button>
+  <div id="meter" class="hud fixed left-3 bottom-28"></div>
+  <button id="bury" class="hud fixed left-1/2 -translate-x-1/2 bottom-6 goofy-btn text-xl wobble">🪦 BURY A CAPSULE</button>
+  <div id="stick" class="hud fixed right-5 bottom-24"><div id="knob"></div></div>
+  <div id="toast" class="hud fixed left-1/2 -translate-x-1/2 top-20 goofy-chip hidden"></div>
+  <div id="overlay" class="fixed inset-0 hidden"></div>
+
+  <script type="module" src="/js/main.js"></script>
+</body>
+</html>

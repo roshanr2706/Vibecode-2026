@@ -1,0 +1,14 @@
+{
+  "name": "Capsule Map",
+  "short_name": "Capsules",
+  "description": "Bury goofy time capsules around UBC. HUSS HUSS HUSS.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#fff36b",
+  "theme_color": "#ff4fd8",
+  "icons": [
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
