@@ -226,6 +226,7 @@ export function createScene(map) {
     }
     animateExtras(now, t);
     animateWeather(now);
+    animateDance(now, t);
   }
 
   // ---------- Task 10: e-scooter hit-and-runs ----------
@@ -300,6 +301,48 @@ export function createScene(map) {
         b.position.y = Math.abs(Math.sin(t * 2)) * 0.3;
       }
       npc.beam.material.opacity = 0.5 + Math.sin(t * 3) * 0.15;
+    }
+  }
+
+  // ---------- Task 15: capsule-found dance ----------
+  const DANCES = ['disco', 'wiggle', 'spin', 'robot'];
+  let danceUntil = 0, danceStyle = 'disco', wasDancing = false;
+  function dance(ms, style = DANCES[Math.floor(Math.random() * DANCES.length)]) {
+    danceUntil = performance.now() + ms; danceStyle = style;
+    return style;
+  }
+  const stopDance = () => { danceUntil = 0; };
+  function animateDance(now, t) {
+    if (now >= danceUntil) {
+      if (wasDancing) { body.position.y = 0; body.rotation.y = 0; wasDancing = false; }
+      return;
+    }
+    wasDancing = true;
+    const beat = t * Math.PI * 2 * 2; // ~120 bpm
+    legL.rotation.z = legR.rotation.z = 0;
+    if (danceStyle === 'disco') {
+      armR.rotation.z = 2.6 + Math.sin(beat / 2) * 0.5; armR.rotation.x = 0;
+      armL.rotation.z = -0.4; armL.rotation.x = Math.sin(beat) * 0.6;
+      body.rotation.z = Math.sin(beat / 2) * 0.2;
+      body.position.y = Math.abs(Math.sin(beat)) * 1.2;
+      legL.rotation.x = Math.sin(beat / 2) * 0.4; legR.rotation.x = -legL.rotation.x;
+    } else if (danceStyle === 'wiggle') {
+      armL.rotation.z = -2.8 + Math.sin(beat) * 0.4; armR.rotation.z = 2.8 - Math.sin(beat) * 0.4;
+      armL.rotation.x = armR.rotation.x = 0;
+      body.rotation.z = Math.sin(beat) * 0.3;
+      body.position.y = Math.abs(Math.sin(beat)) * 0.8;
+    } else if (danceStyle === 'spin') {
+      body.rotation.y = t * 8;
+      armL.rotation.z = -1.5; armR.rotation.z = 1.5; armL.rotation.x = armR.rotation.x = 0;
+      body.position.y = Math.abs(Math.sin(beat)) * 2;
+    } else { // robot: snap between poses on the beat
+      const step = Math.floor(t * 4) % 4;
+      const poses = [[-1.57, 0, 0, 1.57], [0, -1.57, 1.57, 0], [-1.57, -1.57, 0, 0], [0, 0, 1.57, 1.57]];
+      const [lx, rx, lz, rz] = poses[step];
+      armL.rotation.x = lx; armR.rotation.x = rx; armL.rotation.z = -lz * 0.5; armR.rotation.z = rz * 0.5;
+      body.rotation.y = (step % 2 ? 0.4 : -0.4);
+      body.position.y = 0;
+      legL.rotation.x = legR.rotation.x = 0;
     }
   }
 
@@ -419,5 +462,5 @@ export function createScene(map) {
   };
   map.addLayer(layer);
 
-  return { setPlayer, setCapsules, addHat, duckRain, trip, panic, onCapsuleTap, toLocal, scooterHit, addNpc, setWeather };
+  return { setPlayer, setCapsules, addHat, duckRain, trip, panic, onCapsuleTap, toLocal, scooterHit, addNpc, setWeather, dance, stopDance };
 }
