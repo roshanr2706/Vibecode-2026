@@ -62,7 +62,12 @@ export function toast(msg, ms = 2500) {
 window.cm = { map, scene, controls, state, toast };
 
 // ---------- capsules, bury, meter, discovery ----------
-const RANGE_M = 40;
+const RANGE_M = 40;   // close enough to open
+const VIEW_M = 60;    // capsules further than this aren't drawn on the map
+const RADAR_M = 300;  // the meter (radar) senses capsules this far away
+const radarHint = document.createElement('div'); // filled by paintRadarHint (bottom of file)
+radarHint.className = 'goofy-chip mt-1 text-center text-xs hidden';
+document.getElementById('meter').append(radarHint);
 const seen = new Set();
 let snapshotAt = 0;
 let refreshing;
@@ -78,7 +83,10 @@ function distanceMeters(a, b) {
 
 function checkDiscovery() {
   const inRange = state.capsules.filter(capsule => distanceMeters(state.pos, capsule) <= RANGE_M);
-  renderMeter(inRange.length);
+  const onRadar = state.capsules.filter(capsule => distanceMeters(state.pos, capsule) <= RADAR_M);
+  renderMeter(onRadar.length);
+  paintRadarHint();
+  if (visibleKey() !== paintedKey) paintCapsules(); // walked into / out of view of a capsule
 
   let discovered = false;
   for (const capsule of inRange) {
@@ -92,10 +100,16 @@ function checkDiscovery() {
   }
 }
 
+// Only capsules within VIEW_M are drawn; the radar handles the rest.
+const visibleCapsules = () => state.capsules.filter(capsule => distanceMeters(state.pos, capsule) <= VIEW_M);
+const visibleKey = () => visibleCapsules().map(c => c.id).join();
+let paintedKey = '';
+
 function paintCapsules() {
   const elapsed = performance.now() - snapshotAt;
+  paintedKey = visibleKey();
   // Only the API can confirm an unlock and return its notes.
-  scene.setCapsules(state.capsules.map(capsule => capsule.locked || capsule.archived
+  scene.setCapsules(visibleCapsules().map(capsule => capsule.locked || capsule.archived
     ? { ...capsule,
         msLeft: Math.max(0, capsule.msLeft - elapsed),
         archivedMsLeft: Math.max(0, capsule.archivedMsLeft - elapsed) }
@@ -368,3 +382,22 @@ function archivedLine(ms = 0) {
   const s = Math.ceil(ms / 1000);
   return `🗄️ archived. someone just read this one. back in ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 }
+
+// ---------- radar hint: nearest openable capsule out of sight ----------
+function paintRadarHint() {
+  let best = null, bestD = Infinity;
+  for (const c of state.capsules) {
+    if (c.locked || c.archived) continue;
+    const d = distanceMeters(state.pos, c);
+    if (d <= RADAR_M && d < bestD) { best = c; bestD = d; }
+  }
+  radarHint.classList.toggle('hidden', !best);
+  if (!best) return;
+  if (bestD <= VIEW_M) { radarHint.textContent = '👀 one is in sight!'; return; }
+  const dN = (best.lat - state.pos.lat) * 111320;
+  const dE = (best.lng - state.pos.lng) * 111320 * Math.cos((state.pos.lat * Math.PI) / 180);
+  const angle = (Math.atan2(dE, dN) * 180) / Math.PI - map.getBearing(); // screen-relative
+  radarHint.innerHTML = `📡 nearest ${Math.round(bestD / 5) * 5} m <span style="display:inline-block;transform:rotate(${angle.toFixed(0)}deg)">⬆</span>`;
+}
+map.on('rotate', paintRadarHint);
+paintRadarHint();
