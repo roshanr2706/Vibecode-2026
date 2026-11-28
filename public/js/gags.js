@@ -1,4 +1,5 @@
 // Useless gags. Add ?fast to the URL to make every gag fire 10x more often.
+import { setBuildingStretch } from './map.js';
 const FAST = new URLSearchParams(location.search).has('fast');
 const every = (ms, fn) => setInterval(fn, FAST ? ms / 10 : ms);
 const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
@@ -42,7 +43,6 @@ export function startGags({ map, scene, meter: showMeterJoke, setClock }) {
   // buildings dance
   setInterval(() => {
     const t = performance.now() / 1000;
-    map.setPaintProperty('goofy-buildings', 'fill-extrusion-height',
-      ['*', ['coalesce', ['get', 'render_height'], 10], 1 + 0.15 * Math.sin(t * 2)]);
+    setBuildingStretch(map, 1 + 0.15 * Math.sin(t * 2));
   }, 250);
 }
