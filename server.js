@@ -1,6 +1,6 @@
 import express from 'express';
 import { pathToFileURL } from 'node:url';
-import { makeCapsule, makeNote, isUnlocked, vote, publicView } from './lib/capsules.js';
+import { makeCapsule, makeNote, isUnlocked, isArchived, archive, vote, publicView } from './lib/capsules.js';
 import { load, save } from './lib/store.js';
 import { junkFor } from './lib/junk.js';
 
@@ -8,6 +8,9 @@ const CLIENT_ERRORS = new Set(['empty', 'bad delta']);
 
 export function createApp({ dataPath, now = Date.now }) {
   const app = express();
+  // junk capsules are generated on the fly, so their archive times live in memory
+  const junkArchive = new Map(); // id -> archivedUntil
+  const withJunk = (real, t) => [...real, ...junkFor(real, t).map(j => ({ ...j, archivedUntil: junkArchive.get(j.id) ?? 0 }))];
   app.use(express.json({ limit: '2mb' }));
 
   // load -> mutate -> save; fn returns [status, body]
@@ -27,14 +30,14 @@ export function createApp({ dataPath, now = Date.now }) {
   app.get('/api/capsules', (req, res) => {
     const t = now();
     const real = load(dataPath);
-    res.json([...real, ...junkFor(real, t)].map(c => publicView(c, t, { photos: false })));
+    res.json(withJunk(real, t).map(c => publicView(c, t, { photos: false })));
   });
 
   // one capsule with its photos (fetched when a capsule is opened)
   app.get('/api/capsules/:id', (req, res) => {
     const t = now();
     const real = load(dataPath);
-    const cap = [...real, ...junkFor(real, t)].find(c => c.id === req.params.id);
+    const cap = withJunk(real, t).find(c => c.id === req.params.id);
     if (!cap) return res.status(404).json({ error: 'not found' });
     res.json(publicView(cap, t));
   });
@@ -48,6 +51,26 @@ export function createApp({ dataPath, now = Date.now }) {
     return [201, publicView(cap, t)];
   }));
 
+  // Open a capsule: archives it for everyone for ARCHIVE_MS and returns its notes to the opener.
+  app.post('/api/capsules/:id/open', write((req, caps) => {
+    const t = now();
+    const id = req.params.id;
+    let cap = caps.find(c => c.id === id);
+    if (!cap && id.startsWith('junk-')) {
+      cap = withJunk(caps, t).find(c => c.id === id);
+      if (!cap) return [404, { error: 'not found' }, false];
+      if (isArchived(cap, t)) return [423, { error: 'archived', msLeft: cap.archivedUntil - t }, false];
+      archive(cap, t);
+      junkArchive.set(id, cap.archivedUntil);
+      return [200, publicView(cap, t, { reveal: true }), false];
+    }
+    if (!cap) return [404, { error: 'not found' }, false];
+    if (!isUnlocked(cap, t)) return [403, { error: 'locked' }, false];
+    if (isArchived(cap, t)) return [423, { error: 'archived', msLeft: cap.archivedUntil - t }, false];
+    archive(cap, t);
+    return [200, publicView(cap, t, { reveal: true })];
+  }));
+
   // year-2087 junk is read-only
   app.post('/api/capsules/:id/notes*', (req, res, next) =>
     req.params.id.startsWith('junk-') ? res.status(404).json({ error: 'not found' }) : next());
@@ -59,7 +82,7 @@ export function createApp({ dataPath, now = Date.now }) {
     if (!isUnlocked(cap, t)) return [403, { error: 'locked' }, false];
     const { author, text, photo } = req.body ?? {};
     cap.notes.push(makeNote({ author, text, photo }, t));
-    return [201, publicView(cap, t)];
+    return [201, publicView(cap, t, { reveal: true })]; // the writer is the one reading it
   }));
 
   app.post('/api/capsules/:id/notes/:noteId/vote', write((req, caps) => {

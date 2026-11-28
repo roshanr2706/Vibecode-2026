@@ -5,7 +5,7 @@ import { createMap, UBC } from './map.js';
 import { createScene } from './scene3d.js';
 import { createControls } from './controls.js';
 import { hussOpen } from './huss.js'; // also registers the /?huss test hook
-import { getCapsule, createCapsule, listCapsules, addNote, voteNote } from './api.js';
+import { openCapsuleRequest, createCapsule, listCapsules, addNote, voteNote } from './api.js';
 import { showCapsule } from './capsuleView.js';
 import { play } from './sfx.js';
 import { openCompose } from './compose.js';
@@ -82,7 +82,7 @@ function checkDiscovery() {
 
   let discovered = false;
   for (const capsule of inRange) {
-    if (capsule.locked || seen.has(capsule.id)) continue;
+    if (capsule.locked || capsule.archived || seen.has(capsule.id)) continue;
     seen.add(capsule.id);
     discovered = true;
   }
@@ -95,8 +95,10 @@ function checkDiscovery() {
 function paintCapsules() {
   const elapsed = performance.now() - snapshotAt;
   // Only the API can confirm an unlock and return its notes.
-  scene.setCapsules(state.capsules.map(capsule => capsule.locked
-    ? { ...capsule, msLeft: Math.max(0, capsule.msLeft - elapsed) }
+  scene.setCapsules(state.capsules.map(capsule => capsule.locked || capsule.archived
+    ? { ...capsule,
+        msLeft: Math.max(0, capsule.msLeft - elapsed),
+        archivedMsLeft: Math.max(0, capsule.archivedMsLeft - elapsed) }
     : capsule));
 }
 
@@ -184,6 +186,7 @@ scene.onCapsuleTap(capsule => {
   if (opening) return;
   if (distanceMeters(state.pos, capsule) > RANGE_M) return toast('too far. walk. with legs.');
   if (capsule.locked) return toast('🥚 incubating… or never');
+  if (capsule.archived) return toast(archivedLine(capsule.archivedMsLeft));
   return openCapsule(capsule);
 });
 
@@ -191,11 +194,20 @@ async function openCapsule(capsule) {
   if (opening) return;
   opening = true;
   try {
-    // The list poll has no photos; fetch the full capsule while the HUSS plays.
-    const full = getCapsule(capsule.id).catch(() => capsule);
+    // Claim the open first: it archives the capsule for everyone for 5 min and
+    // returns its full notes (with photos). Someone else got there first -> 423.
+    let full;
+    try {
+      full = await openCapsuleRequest(capsule.id);
+    } catch (e) {
+      if (e.status === 423) { toast(archivedLine(capsule.archivedMsLeft)); refresh(); return; }
+      if (e.status === 403) return toast('🥚 incubating… or never');
+      full = capsule; // network trouble: show what we have
+    }
+    refresh(); // everyone's map now shows it archived
     if (capsule.owner === device) await timeParadox();
     else await hussOpen();
-    capsule = await full;
+    capsule = full;
     if (capsule.owner !== device && !state.opened.includes(capsule.id)) recordOpened(capsule); // Task 7: hat + recap card
     if (!state.opened.includes(capsule.id)) state.opened.push(capsule.id);
     await blowOpen();
@@ -210,7 +222,7 @@ checkDiscovery();
 refresh();
 setInterval(refresh, 3000);
 setInterval(() => {
-  if (state.capsules.some(capsule => capsule.locked)) paintCapsules();
+  if (state.capsules.some(capsule => capsule.locked || capsule.archived)) paintCapsules();
 }, 1000);
 
 // ---------- Task 6b: useless gags ----------
@@ -306,7 +318,7 @@ const dale = startNpc({
   map, scene, toast,
   getPos: () => state.pos,
   // any opened capsule from anywhere on campus, mine excluded (no paradox from a gift)
-  getGift: () => pick(state.capsules.filter(c => !c.locked && c.owner !== device)) ?? null,
+  getGift: () => pick(state.capsules.filter(c => !c.locked && !c.archived && c.owner !== device)) ?? null,
   onGift: openCapsule,
 });
 moveListeners.push(dale.onMove);
@@ -350,3 +362,9 @@ startGradeNotifications({ toast });
 // ---------- capsule party: blow-open + dance while reading ----------
 import { blowOpen, startParty } from './party.js';
 import { stopDanceParty } from './dance.js';
+
+// ---------- archived capsules ----------
+function archivedLine(ms = 0) {
+  const s = Math.ceil(ms / 1000);
+  return `🗄️ archived. someone just read this one. back in ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+}

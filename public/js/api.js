@@ -20,6 +20,11 @@ export function listCapsules() {
 }
 
 // one capsule including photos (the list leaves them out)
+// archives it for everyone for 5 min; 423 if someone opened it recently
+export function openCapsuleRequest(id) {
+  return request(`/${encodeURIComponent(id)}/open`, {});
+}
+
 export function getCapsule(id) {
   return request(`/${encodeURIComponent(id)}`);
 }
