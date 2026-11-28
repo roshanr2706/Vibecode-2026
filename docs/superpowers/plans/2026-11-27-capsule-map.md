@@ -70,7 +70,7 @@ Then go back to step 1 and claim the next task whose "Needs" are all ✅.
 | 3 | PWA shell + 3D UBC map + character + movement | — | ✅ Claude (roshan) |
 | 4 | Bury capsules + range meter + discovery | 2, 3 | ✅ Codex (roshan) |
 | 5a | Sounds + HUSS overlay (`sfx.js`, `huss.js` only — standalone, test via a temp button) | — | ✅ Claude (roshan) |
-| 5b | Capsule view, upvotes, paradox, wiring (rest of Task 5) | 4, 5a | ⬜ todo |
+| 5b | Capsule view, upvotes, paradox, wiring (rest of Task 5) | 4, 5a | 🟡 Claude (shinnosuke) |
 | 6a | Year-2087 junk (`lib/junk.js`, test, `server.js` wiring — Task 6 Steps 1–4) | 2 | ✅ Claude (shinnosuke) |
 | 6b | Useless gags (`gags.js` + scene trip/duckRain — Task 6 Steps 5–9) | 3 (meter bit needs 4) | ✅ Claude (shinnosuke) |
 | 7 | Hats + rewind recap | 5b | ⬜ todo |
