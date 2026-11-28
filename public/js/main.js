@@ -401,3 +401,7 @@ function paintRadarHint() {
 }
 map.on('rotate', paintRadarHint);
 paintRadarHint();
+
+// ---------- other players ----------
+import { startPlayers } from './players.js';
+startPlayers({ map, scene, getPos: () => state.pos, getHeading: () => state.heading, device });

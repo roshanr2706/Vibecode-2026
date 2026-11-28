@@ -229,6 +229,47 @@ export function createScene(map) {
     animateExtras(now, t);
     animateWeather(now);
     animateDance(now, t);
+    animateOthers(now, t);
+  }
+
+  // ---------- other players: clones of the dude, each in their own shirt colour ----------
+  const others = new Map(); // id -> { group, body, limbs, target, heading, lastMoveT }
+  const SHIRTS = [0xff4fd8, 0x9dfcff, 0xb6ff3b, 0xff7b00, 0x7a00ff, 0xff2b2b, 0x00d084, 0xffffff];
+  const limbIdx = [legL, legR, armL, armR].map((l) => body.children.indexOf(l));
+  const baseKids = body.children.length; // hats added later are not cloned
+  function makeOther(id) {
+    const shirt = mat(SHIRTS[[...id].reduce((h, c) => h + c.charCodeAt(0), 0) % SHIRTS.length]);
+    const b = new THREE.Group();
+    b.scale.copy(body.scale);
+    for (const kid of body.children.slice(0, baseKids)) b.add(kid.clone());
+    b.traverse((o) => { if (o.isMesh && o.material.color?.getHex() === 0xfff36b) o.material = shirt; });
+    const g = new THREE.Group(); g.add(b); scene.add(g);
+    return { group: g, body: b, limbs: limbIdx.map((i) => b.children[i]), target: null, lastMoveT: 0 };
+  }
+  function setOthers(list) {
+    const seen = new Set();
+    for (const { id, lat, lng, heading = 0 } of list) {
+      seen.add(id);
+      let o = others.get(id);
+      if (!o) others.set(id, (o = makeOther(id)));
+      const p = toLocal({ lat, lng });
+      if (!o.target) o.group.position.set(p.x, 0, p.z);
+      else if (Math.hypot(p.x - o.target.x, p.z - o.target.z) > 0.3) o.lastMoveT = performance.now();
+      o.target = p;
+      o.group.rotation.y = Math.PI - heading;
+    }
+    for (const [id, o] of others) if (!seen.has(id)) { scene.remove(o.group); others.delete(id); }
+  }
+  function animateOthers(now, t) {
+    for (const o of others.values()) {
+      const { x, z } = o.group.position;
+      o.group.position.set(x + (o.target.x - x) * 0.08, 0, z + (o.target.z - z) * 0.08);
+      const moving = now - o.lastMoveT < 2200;
+      const swing = moving ? Math.sin(t * 12) * 0.7 : 0;
+      const [lL, lR, aL, aR] = o.limbs;
+      lL.rotation.x = swing; lR.rotation.x = -swing; aL.rotation.x = -swing; aR.rotation.x = swing;
+      o.body.rotation.z = moving ? Math.sin(t * 12) * 0.12 : 0;
+    }
   }
 
   // ---------- Task 10: e-scooter hit-and-runs ----------
@@ -464,5 +505,5 @@ export function createScene(map) {
   };
   map.addLayer(layer);
 
-  return { setPlayer, setCapsules, addHat, duckRain, trip, panic, onCapsuleTap, toLocal, scooterHit, addNpc, setWeather, dance, stopDance, dude: body };
+  return { setPlayer, setCapsules, addHat, duckRain, trip, panic, onCapsuleTap, toLocal, scooterHit, addNpc, setOthers, setWeather, dance, stopDance, dude: body };
 }

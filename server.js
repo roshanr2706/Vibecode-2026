@@ -108,6 +108,23 @@ export function createApp({ dataPath, now = Date.now }) {
     return [201, publicView(cap, t)];
   }));
 
+  // Presence: each client posts its position every few seconds and gets back everyone else seen recently.
+  const PRESENCE_TTL = 15000;
+  const presence = new Map(); // device -> { lat, lng, heading, t }
+  app.post('/api/presence', (req, res) => {
+    const { device, lat, lng, heading } = req.body ?? {};
+    if (typeof device !== 'string' || !Number.isFinite(lat) || !Number.isFinite(lng))
+      return res.status(400).json({ error: 'bad presence' });
+    const t = now();
+    presence.set(device.slice(0, 64), { lat, lng, heading: Number(heading) || 0, t });
+    const others = [];
+    for (const [id, p] of presence) {
+      if (t - p.t > PRESENCE_TTL) presence.delete(id);
+      else if (id !== device) others.push({ id: id.slice(0, 8), lat: p.lat, lng: p.lng, heading: p.heading });
+    }
+    res.json(others);
+  });
+
   app.use(express.static('public'));
   return app;
 }
