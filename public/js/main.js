@@ -43,6 +43,14 @@ const paintGps = () => (gpsBtn.textContent = `📡 GPS: ${controls.gps ? 'on' : 
 gpsBtn.addEventListener('click', () => { controls.setGps(!controls.gps); paintGps(); });
 paintGps();
 
+// Debug: 15x walking speed toggle (for getting across campus while testing)
+const speedBtn = document.createElement('button');
+speedBtn.className = 'hud fixed top-28 left-3 goofy-btn text-xs';
+document.body.append(speedBtn);
+const paintSpeed = () => (speedBtn.textContent = `🐇 debug 15x: ${controls.speed > 1 ? 'on' : 'off'}`);
+speedBtn.addEventListener('click', () => { controls.setSpeed(controls.speed > 1 ? 1 : 15); paintSpeed(); });
+paintSpeed();
+
 // ---------- toast helper (shared) ----------
 export function toast(msg, ms = 2500) {
   const el = document.getElementById('toast');

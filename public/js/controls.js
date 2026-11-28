@@ -13,6 +13,7 @@ export function createControls({ start, getBearing, onMove }) {
   const stick = { x: 0, y: 0 };
   let lastManual = 0;
   let gpsOn = true;
+  let speedMult = 1; // debug speed button
   let raf;
 
   const onKey = (e, down) => {
@@ -64,7 +65,7 @@ export function createControls({ start, getBearing, onMove }) {
       // rotate screen vector into world (east, north)
       const east = fx * Math.cos(b) + fy * Math.sin(b);
       const north = -fx * Math.sin(b) + fy * Math.cos(b);
-      const dist = SPEED * dt;
+      const dist = SPEED * speedMult * dt;
       pos = {
         lat: pos.lat + (north * dist) / 111320,
         lng: pos.lng + (east * dist) / (111320 * Math.cos((pos.lat * Math.PI) / 180)),
@@ -107,6 +108,8 @@ export function createControls({ start, getBearing, onMove }) {
     get pos() { return pos; },
     setGps(on) { gpsOn = on; if (on) startGps(); },
     get gps() { return gpsOn; },
+    get speed() { return speedMult; },
+    setSpeed(mult) { speedMult = mult; },
     stop() {
       cancelAnimationFrame(raf);
       removeEventListener('keydown', kd); removeEventListener('keyup', ku);
