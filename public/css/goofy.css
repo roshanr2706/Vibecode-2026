@@ -69,3 +69,4 @@ body { -webkit-user-select: none; user-select: none; touch-action: none; }
 .slam { animation: slam 0.25s ease-out forwards; }
 
 .flip { transform: rotate(180deg); transition: transform 0.6s; }
+body.flip { height: 100dvh; } /* children are all fixed, so give body a size to spin around */

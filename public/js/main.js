@@ -4,8 +4,10 @@
 import { createMap, UBC } from './map.js';
 import { createScene } from './scene3d.js';
 import { createControls } from './controls.js';
-import './huss.js'; // Task 5a: registers the /?huss test hook
-import { createCapsule, listCapsules } from './api.js';
+import { hussOpen } from './huss.js'; // also registers the /?huss test hook
+import { createCapsule, listCapsules, addNote, voteNote } from './api.js';
+import { showCapsule } from './capsuleView.js';
+import { play } from './sfx.js';
 import { openCompose } from './compose.js';
 import { renderMeter, showMeterJoke } from './meter.js';
 import { startGags } from './gags.js';
@@ -111,6 +113,7 @@ bury.addEventListener('click', async () => {
       onSubmit: draft => createCapsule({ ...state.pos, owner: device, ...draft }),
     });
     if (result) {
+      play('kazoo');
       // Any poll already in flight may have read before the capsule was buried.
       await refreshing;
       await refresh();
@@ -120,9 +123,60 @@ bury.addEventListener('click', async () => {
   }
 });
 
-scene.onCapsuleTap(capsule => {
-  if (capsule.locked && distanceMeters(state.pos, capsule) <= RANGE_M) {
-    toast('🥚 incubating… or never');
+// ---------- Task 5b: open capsules (HUSS, notes, votes, paradox) ----------
+state.opened = []; // capsule ids opened this session (Task 7 recap)
+const junkVoted = new Set(); // junk is read-only on the server; votes are local only
+let opening = false;
+
+function viewCapsule(capsule) {
+  const junk = capsule.id.startsWith('junk-');
+  showCapsule(capsule, {
+    device,
+    async onAdd() {
+      if (junk) throw new Error('the future is read-only. sorry.');
+      let updated = null;
+      await openCompose({
+        title: 'leave something',
+        onSubmit: async draft => { updated = await addNote(capsule.id, { author: device, ...draft }); },
+      });
+      if (updated) refresh();
+      return updated;
+    },
+    async onVote(noteId, delta) {
+      if (!junk) return voteNote(capsule.id, noteId, device, delta);
+      const note = capsule.notes.find(n => n.id === noteId);
+      if (junkVoted.has(noteId)) return { votes: note.votes, counted: false };
+      junkVoted.add(noteId);
+      return { votes: note.votes + delta, counted: true };
+    },
+  });
+}
+
+async function timeParadox() {
+  const overlay = document.getElementById('overlay');
+  document.body.classList.add('flip');
+  scene.panic();
+  play('airhorn');
+  overlay.innerHTML = '<div class="absolute inset-0 grid place-items-center bg-red-500/70"><div class="goofy-chip text-4xl slam">⚠️ TIME PARADOX ⚠️</div></div>';
+  overlay.classList.remove('hidden');
+  await new Promise(r => setTimeout(r, 2000));
+  overlay.innerHTML = '';
+  overlay.classList.add('hidden');
+  document.body.classList.remove('flip');
+}
+
+scene.onCapsuleTap(async capsule => {
+  if (opening) return;
+  if (distanceMeters(state.pos, capsule) > RANGE_M) return toast('too far. walk. with legs.');
+  if (capsule.locked) return toast('🥚 incubating… or never');
+  opening = true;
+  try {
+    if (capsule.owner === device) await timeParadox();
+    else await hussOpen();
+    if (!state.opened.includes(capsule.id)) state.opened.push(capsule.id);
+    viewCapsule(capsule);
+  } finally {
+    opening = false;
   }
 });
 moveListeners.push(checkDiscovery);
