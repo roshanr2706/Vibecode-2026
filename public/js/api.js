@@ -19,6 +19,11 @@ export function listCapsules() {
   return request('');
 }
 
+// one capsule including photos (the list leaves them out)
+export function getCapsule(id) {
+  return request(`/${encodeURIComponent(id)}`);
+}
+
 export function createCapsule({ lat, lng, owner, text, photo }) {
   return request('', { lat, lng, owner, text, photo });
 }

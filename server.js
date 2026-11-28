@@ -27,7 +27,16 @@ export function createApp({ dataPath, now = Date.now }) {
   app.get('/api/capsules', (req, res) => {
     const t = now();
     const real = load(dataPath);
-    res.json([...real, ...junkFor(real, t)].map(c => publicView(c, t)));
+    res.json([...real, ...junkFor(real, t)].map(c => publicView(c, t, { photos: false })));
+  });
+
+  // one capsule with its photos (fetched when a capsule is opened)
+  app.get('/api/capsules/:id', (req, res) => {
+    const t = now();
+    const real = load(dataPath);
+    const cap = [...real, ...junkFor(real, t)].find(c => c.id === req.params.id);
+    if (!cap) return res.status(404).json({ error: 'not found' });
+    res.json(publicView(cap, t));
   });
 
   app.post('/api/capsules', write((req, caps) => {
